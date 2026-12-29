@@ -353,7 +353,7 @@ function prodDoc(p){return{code:p.code||"",name:p.name,cat:p.cat}}
 function hit(code){
   code=String(code).trim();const p=PC.get(code);
   if(!p&&/^299\d{10}$/.test(code)){const c=cls().find(x=>x.cod===code);if(!c||!pOn()){beep(0);toast(c?"Activa Clientes frecuentes en Ajustes.":"Esa tarjeta no es de este almacén.")}else if(view!=="rec"){buyer=c.id;beep(2);touch();toast("👤 "+c.name+" · "+(c.s||0)+" de "+pN()+" visitas")}return}
-  if(p){if(view==="rec"){if(fastLoad)fastReceive(p);else{beep(1);recSheet(p)}}else add(p);return}beep(0);openNew(code,(cfgS.cat||{})[code]||"",view==="rec"?"r":"s")}
+  if(p){if(view==="rec"){if(fastLoad)fastAdd(p);else{beep(1);recSheet(p)}}else add(p);return}beep(0);openNew(code,(cfgS.cat||{})[code]||"",view==="rec"?"r":"s")}
 function openNew(code,name,md){
   const s=cfgS,pr=(s.prices||{})[code]||0,co=(s.costs||{})[code]||0;
   sheet(`<h2>Producto nuevo</h2><p class="mut" id="nx">${code?"Código "+esc(code)+(name?"":" · buscando el nombre…"):"Sin código de barras"}</p>
@@ -661,7 +661,7 @@ function drawHome(){
 
 /* Llegó stock */
 let recL=[],R=null,lastExp="",lastLoc="Tienda";
-let fastLoad=false,fastExp="",fastNv=false,fastQty=1,fastRaw="";
+let fastLoad=false,fastRows=[],fastSeq=0;
 function parseExp(t){const s=String(t).replace(/\D/g,"");let d,m,y;
   if(s.length===6||s.length===8){d=+s.slice(0,2);m=+s.slice(2,4);y=+s.slice(4);if(y<100)y+=2000}else if(s.length===4){m=+s.slice(0,2);y=2000+ +s.slice(2);d=new Date(y,m,0).getDate()}else return "";
   const x=new Date(y,m-1,d,12);return m<1||m>12||x.getMonth()!==m-1||x.getDate()!==d?"":iso(x)}
@@ -674,25 +674,25 @@ function recSave(p,q,x,nv,loc,co,pr){
   else{o.life=diff(x);lastExp=x;commit([{c:"items",id:String(id),d:{id,code:p.code||"",name:p.name,exp:x,qty:q,loc,aviso:avDias(diff(x)),cost:co,price:pr,offer:false,offerTxt:"",st:"active",ts:id}}]);un={c:"items",id:String(id),d:{st:"del"}};if(p.code&&BACK.catPut)BACK.catPut(p.code,p.name)}
   commit([{c:"products",id:p.k,d:o},mv("recv",{why:fq(q)+" "+p.name+(x?" \u00b7 vence "+dig(x):"")})]);
   return{id,un,r:{n:p.name,q,t:x?"Vence "+dig(x)+" \u00b7 "+loc:"No vence"}}}
-function fastReceive(p){
-  if(!fastNv&&(!fastExp||diff(fastExp)<0)){beep(0);toast("Pon arriba la fecha del lote, o toca No vence.");drawRec();if(view==="rec")setTimeout(()=>{const f=$("fxd");if(f)f.focus()},40);return}
-  const s=recSave(p,fastQty,fastNv?"":fastExp,fastNv,lastLoc,p.cost,p.price);recL.unshift(s.r);beep(1);dirty();
-  toast("+"+fq(fastQty)+" "+p.name,()=>{recL=recL.filter(y=>y!==s.r);commit([s.un]);commit([mv("undo",{why:"la llegada de "+fq(fastQty)+" "+p.name})]);dirty()});
-  drawRec();setTimeout(()=>{if(view==="rec"&&!sh.open)$("q").focus()},30)}
+function fastRow(r){
+  return `<div class="card" style="padding:12px;margin:0 0 8px" id="fr${r.i}"><div class="top"><b>${esc(r.name)}</b><button class="lnk red" data-do="fastRm" data-row="${r.i}">Quitar</button></div>`
+   +`<div class="row"><div style="flex:1"><label for="fq${r.i}">Cantidad</label><input id="fq${r.i}" class="bigi" inputmode="decimal" autocomplete="off" data-in="fq" data-row="${r.i}" value="${esc(r.q)}"></div>`
+   +`<div style="flex:2"><label for="fd${r.i}">\u00bfCu\u00e1ndo vence?</label><input id="fd${r.i}" class="bigi" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="311226" data-in="fd" data-row="${r.i}" value="${esc(r.raw)}" ${r.nv?"disabled":""}></div></div>`
+   +`<div class="row" style="margin-top:4px;align-items:center"><button class="sec" data-do="fastNvRow" data-row="${r.i}" style="flex:none">${r.nv?"\u2714 No vence":"No vence"}</button><span class="mut" id="fm${r.i}" style="font-size:14px">${r.nv?"":expMsg(parseExp(r.raw),r.raw)}</span></div></div>`;
+}
+function fastAdd(p){
+  const ex=fastRows.find(r=>r.k===p.k);
+  if(ex){ex.q=String((qn(ex.q)||0)+1);drawRec();const el=$("fr"+ex.i);if(el){el.scrollIntoView({block:"center"});el.style.outline="2px solid var(--ac)";setTimeout(()=>{const e=$("fr"+ex.i);if(e)e.style.outline=""},800)}}
+  else{fastRows.push({i:fastSeq++,k:p.k,code:p.code||"",name:p.name,q:"1",raw:"",nv:false});drawRec()}
+  beep(1);setTimeout(()=>{if(view==="rec"&&!sh.open)$("q").focus()},30)}
 function drawRec(){
   let h="";
   if(fastLoad){
-    h+=`<div class="card"><div class="top"><h2>\u26a1 Carga r\u00e1pida</h2><button class="lnk" data-do="fast">Salir</button></div>`
-     +`<p class="mut">Pon la fecha una vez y escanea de corrido con tu lector. Cada escaneo se anota solo.</p>`
-     +`<label for="fxd">Fecha para todo este lote</label>`
-     +`<input id="fxd" class="bigi" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="311226" data-in="fxd" value="${esc(fastRaw)}" ${fastNv?"disabled":""}>`
-     +`<p class="mut" id="fxm" style="font-size:15px">${fastNv?"<b>No vence</b>":expMsg(fastExp,fastRaw)}</p>`
-     +`<div class="pick"><button data-do="fastNv" id="fnv" class="${fastNv?"on":""}">No vence</button></div>`
-     +`<label>\u00bfCu\u00e1ntos llegan de cada uno?</label>`
-     +`<div class="seg" id="fqs">${[1,6,12,24].map(n=>`<button data-do="fastQ" data-v="${n}" class="${fastQty===n?"on":""}">${n}</button>`).join("")}</div>`
-     +`<div class="row" style="margin-top:6px"><input id="fxq" inputmode="numeric" autocomplete="off" placeholder="otra cantidad" data-in="fxq" value="${[1,6,12,24].includes(fastQty)?"":fastQty}"></div></div>`;
+    h+=`<div class="card"><div class="top"><h2>\u26a1 Carga r\u00e1pida</h2><button class="lnk" data-do="fast">Salir</button></div><p class="mut">Escanea varios productos de corrido. A cada uno ponle su cantidad y su fecha. Al final toca Guardar todo.</p></div>`;
+    h+=`<div id="fastlist">${fastRows.map(fastRow).join("")||`<p class="mut" style="text-align:center;padding:10px 6px">Escanea el primero con tu lector\u2026</p>`}</div>`;
+    h+=`<button class="w" data-do="fastSave" style="margin:2px 0 10px;min-height:56px">Guardar todo${fastRows.length?" ("+fastRows.length+")":""}</button>`;
   }else{
-    h+=`<button class="sec w" data-do="fast" style="margin-bottom:10px">\u26a1 Carga r\u00e1pida (escanea varios seguidos)</button>`;
+    h+=`<button class="sec w" data-do="fast" style="margin-bottom:10px">\u26a1 Carga r\u00e1pida (varios productos de corrido)</button>`;
   }
   h+=(recL.length?`<div class="card"><h2>Reci\u00e9n anotado</h2>${recL.map(r=>`<div class="li"><div><b>${esc(r.n)}</b><div class="mut">${r.t}</div></div><b class="num grn" style="font-size:20px">+${fq(r.q)}</b></div>`).join("")}</div>`:"")+`<button class="sec w" data-do="stkAll">\ud83d\udce6 Ver todo lo que hay</button>`;
   $("recl").innerHTML=h;}
@@ -709,8 +709,8 @@ function recSheet(p){
   <p class="red" id="re"></p><button class="w" data-ok data-do="rOk" style="min-height:58px">Guardar</button>`);recPaint()}
 function recPaint(){$("rdw").classList.toggle("hide",R.nv);$("rlw").classList.toggle("hide",R.nv);$("rnv").classList.toggle("on",R.nv);$("rnv").textContent=R.nv?"✔ No vence":"No vence";document.querySelectorAll("#rl button").forEach(b=>b.classList.toggle("on",b.dataset.v===R.loc))}
 INP.rd=t=>{$("rm").innerHTML=expMsg(parseExp(t.value),t.value)};
-INP.fxd=t=>{fastRaw=t.value;fastNv=false;fastExp=parseExp(t.value);const m=$("fxm");if(m)m.innerHTML=expMsg(fastExp,t.value);if(fastExp&&diff(fastExp)>=0){const q=$("q");if(q)q.focus()}};
-INP.fxq=t=>{const n=qn(t.value);if(n>0){fastQty=n;document.querySelectorAll("#fqs button").forEach(b=>b.classList.remove("on"))}};
+INP.fq=t=>{const r=fastRows.find(x=>x.i==t.dataset.row);if(r)r.q=t.value};
+INP.fd=t=>{const r=fastRows.find(x=>x.i==t.dataset.row);if(r){r.raw=t.value;r.nv=false}const m=$("fm"+t.dataset.row);if(m)m.innerHTML=expMsg(parseExp(t.value),t.value)};
 
 /* Vencimientos */
 let vtoN=20;
@@ -755,9 +755,15 @@ function winner(A){const L=Object.values(A.prods).filter(p=>p.q>0&&!p.k.startsWi
   return `<div class="win"><div class="card"><div class="mut">🏆 El más vendido</div><b style="font-size:19px">${esc(q.n)}</b><div class="mut num">${q.q===1?"1 unidad":dots(q.q)+" unidades"}</div></div><div class="card"><div class="mut">💎 El que más te deja</div>${gv>0?`<b style="font-size:19px">${esc(g.n)}</b><div class="mut num">${clp(gv)} de ganancia</div>`:`<div class="mut">Pon los costos en Stock para saberlo.</div>`}</div></div>`}
 Object.assign(ACT,{
   stkAll:()=>{stF="";nav("stk",1)},
-  fast:()=>{fastLoad=!fastLoad;drawRec();if(view==="rec")setTimeout(()=>{const f=$("fxd");(fastLoad&&f&&!fastNv&&!fastExp?f:$("q")).focus()},40)},
-  fastNv:()=>{fastNv=!fastNv;if(fastNv){fastExp="";fastRaw=""}drawRec();setTimeout(()=>{if(view==="rec"&&!sh.open)$("q").focus()},30)},
-  fastQ:d=>{fastQty=+d.v;drawRec();setTimeout(()=>{if(view==="rec"&&!sh.open)$("q").focus()},30)}, vm:()=>{vtoN+=40;drawVto()},
+  fast:()=>{fastLoad=!fastLoad;if(!fastLoad)fastRows=[];drawRec();setTimeout(()=>{if(view==="rec"&&!sh.open)$("q").focus()},40)},
+  fastRm:d=>{fastRows=fastRows.filter(r=>r.i!=d.row);drawRec();setTimeout(()=>{if(view==="rec"&&!sh.open)$("q").focus()},30)},
+  fastNvRow:d=>{const r=fastRows.find(x=>x.i==d.row);if(r){r.nv=!r.nv;if(r.nv)r.raw=""}drawRec();setTimeout(()=>{if(view==="rec"&&!sh.open)$("q").focus()},30)},
+  fastSave:()=>{if(!fastRows.length){toast("Escanea productos primero.");return}
+    const keep=[];let saved=0;
+    for(const r of fastRows){const p=PK.get(r.k),q=qn(r.q),x=r.nv?"":parseExp(r.raw);if(!p)continue;if(!(q>0)||(!r.nv&&(!x||diff(x)<0))){keep.push(r);continue}const s=recSave(p,q,x,r.nv,lastLoc,p.cost,p.price);recL.unshift(s.r);saved++}
+    fastRows=keep;drawRec();beep(saved?2:0);dirty();
+    toast(saved?("Guardé "+saved+" producto"+(saved>1?"s":"")+(keep.length?", faltan "+keep.length+" por completar":"")):"Completa la cantidad y la fecha de cada uno");
+    setTimeout(()=>{if(view==="rec"&&!sh.open)$("q").focus()},30)}, vm:()=>{vtoN+=40;drawVto()},
   rExp:d=>{R.nv=false;$("rd").value=dig(d.v);INP.rd($("rd"));recPaint()}, rNv:()=>{R.nv=!R.nv;recPaint()}, rLoc:d=>{R.loc=lastLoc=d.v;recPaint()},
   rOk:()=>{const p=PK.get(R.k),e=$("re"),q=qn($("rq").value),x=R.nv?"":parseExp($("rd").value);if(!p)return;
     if(!(q>0)){e.textContent="¿Cuántos llegaron?";$("rq").focus();return}
