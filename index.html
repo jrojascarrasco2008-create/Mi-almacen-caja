@@ -304,7 +304,7 @@ const sh=$("sh");let shClose=null;
 function sheet(h,onClose){shClose=onClose||null;$("shb").innerHTML=h;if(!sh.open)sh.showModal();sh.scrollTop=0;const f=sh.querySelector("[data-f]");if(f)f.focus();else{const b=sh.querySelector("button:not(.sec)");if(b)b.focus()}}
 function closeSh(){if(sh.open)sh.close()}
 sh.addEventListener("close",()=>{const f=shClose;shClose=null;pause=Date.now()+600;lastT=Date.now()+600;if(f)f();focusQ()});
-sh.addEventListener("click",e=>{if(e.target===sh)closeSh()});
+sh.addEventListener("click",e=>{if(e.target===sh){lastC="";closeSh()}});
 const fine=matchMedia("(pointer:fine)").matches;
 function focusQ(){if(fine&&(view==="ven"||view==="rec")&&!sh.open)setTimeout(()=>{if(!sh.open)$("q").focus()},30)}
 document.addEventListener("input",e=>{const t=e.target;if(t.classList.contains("mon")){const n=num(t.value);t.value=n?dots(n):(t.value.trim()==="0"?"0":"")}if(t.dataset.in&&INP[t.dataset.in])INP[t.dataset.in](t)});
@@ -354,14 +354,17 @@ function hit(code){
   code=String(code).trim();const p=PC.get(code);
   if(!p&&/^299\d{10}$/.test(code)){const c=cls().find(x=>x.cod===code);if(!c||!pOn()){beep(0);toast(c?"Activa Clientes frecuentes en Ajustes.":"Esa tarjeta no es de este almacén.")}else if(view!=="rec"){buyer=c.id;beep(2);touch();toast("👤 "+c.name+" · "+(c.s||0)+" de "+pN()+" visitas")}return}
   if(view==="rec"&&fastLoad){fastAdd(code,p);return}if(p){if(view==="rec"){beep(1);recSheet(p)}else add(p);return}beep(0);openNew(code,(cfgS.cat||{})[code]||"",view==="rec"?"r":"s")}
+let newNv=false;
 function openNew(code,name,md){
+  newNv=false;
   const s=cfgS,pr=(s.prices||{})[code]||0,co=(s.costs||{})[code]||0;
   sheet(`<h2>Producto nuevo</h2><p class="mut" id="nx">${code?"Código "+esc(code)+(name?"":" · buscando el nombre…"):"Sin código de barras"}</p>
   <label for="nn">Nombre</label><input id="nn" autocomplete="off" data-in="nn" value="${esc(name)}" ${name?"":"data-f"}>
   <label for="np">Precio de venta${md==="r"?" (si lo sabes)":""}</label>${mon("np","Ej: 1.200",pr,name?"data-f":"")}
   <label for="ng">Categoría</label><select id="ng">${catOpts(guess(name))}</select>
+  ${md==="r"?`<label for="nq">¿Cuántos llegaron?</label><input id="nq" class="bigi" inputmode="decimal" autocomplete="off" placeholder="Ej: 12"><label for="nd">¿Cuándo vence?</label><div class="row" style="align-items:center"><input id="nd" class="bigi" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="311226" data-in="nd" style="flex:2"><button class="sec" data-do="nnv2" id="nnv2b" style="flex:none">No vence</button></div><p class="mut" id="nm" style="font-size:15px">${expMsg("","")}</p>`:""}
   <details style="margin-top:8px"${md==="r"&&!ME.owner?" hidden":""}><summary>${md==="r"?"Costo":"Costo y cantidad"} (opcional)</summary>${ME.owner?`<label for="nc">¿Cuánto te costó cada uno?</label>${mon("nc","Ej: 800",co)}`:""}${md==="r"?"":`<label for="nb">¿Cuántos tienes ahora?</label><input id="nb" inputmode="decimal" placeholder="Ej: 12"><p class="mut">Si vence, no lo cuentes aquí: anótalo en 🚚 Llegó stock.</p>`}</details>
-  <p class="red" id="ne"></p><button class="w" data-ok data-do="newOk" data-c="${esc(code)}" data-s="${md}">${md==="s"?"Guardar y agregar a la venta":md==="r"?"Seguir":"Guardar"}</button>`);
+  <p class="red" id="ne"></p><button class="w" data-ok data-do="newOk" data-c="${esc(code)}" data-s="${md}">${md==="s"?"Guardar y agregar a la venta":md==="r"?"Guardar":"Guardar"}</button>`);
   if(code&&!name)findName(code).then(n=>{const i=$("nn"),x=$("nx");if(!i||!x||!sh.open)return;x.textContent="Código "+code+(n?" · nombre encontrado, revísalo":" · escribe el nombre");if(n&&!i.value){i.value=n;$("ng").value=guess(n);$("np").focus()}})}
 async function findName(c){
   if(ME.demo||!BACK.catGet)return null;const n=await BACK.catGet(c).catch(()=>null);if(n)return n;
@@ -526,7 +529,7 @@ const waOpen=t=>window.open("https://wa.me/?text="+encodeURIComponent(t),"_blank
 const lineOf=d=>cart[+d.i];
 function setView(v){if(v!==view){camStop();$("toast").classList.add("hide")}if(v==="ven"||v==="rec"){const sl=$(v==="ven"?"slotv":"slotr");if(!sl.contains($("fbox"))){sl.appendChild($("fbox"));$("q").value="";$("res").innerHTML=""}}if(v!=="pan"&&v!=="cfg"&&v!=="tem"&&ME.pin)ME.owner=false;view=v;VIEWS.forEach(x=>$("v-"+x).classList.toggle("hide",x!==v));$("hd").classList.toggle("hide",v==="home");$("ht").textContent=TIT[v]||"";draw();scrollTo(0,0);focusQ()}
 const ACT={
-  tab:d=>nav(d.v), home:()=>goHome(), undo:()=>{const f=undoF;undoF=null;$("toast").classList.add("hide");if(f)f()}, x:()=>closeSh(),
+  tab:d=>nav(d.v), home:()=>goHome(), undo:()=>{const f=undoF;undoF=null;$("toast").classList.add("hide");if(f)f()}, x:()=>{lastC="";closeSh()},
   cam:()=>stream?camStop():camStart(ls("almacen-cam")),
   add:d=>{const p=PK.get(d.k);if(p){$("q").value="";drawRes();if(view==="rec")recSheet(p);else add(p)}},
   inc:d=>{const l=lineOf(d);if(l){l.q=qn(l.q+1);touch()}},
@@ -546,11 +549,22 @@ const ACT={
   amtOk:()=>{const v=num($("av").value),g=$("ag").value;if(!v){$("av").focus();return}ls("caja-cat",g);cart.unshift({k:"m-"+g,m:1,n:CATS[g][1]+" (por monto)",g,q:1,up:v});closeSh();touch();beep(1)},
   setp:d=>{const p=PK.get(d.k),v=num($("xp").value);if(!v){$("xp").focus();return}setPrice(p,v);build();closeSh();add(PK.get(d.k))},
   nuevo:()=>openNew("",$("sq").value.trim(),""),
-  newOk:d=>{const n=$("nn").value.trim(),pr=num($("np").value),e=$("ne");if(!n||(!pr&&d.s!=="r")){e.textContent=n?"Falta el precio de venta.":"Falta el nombre.";$(n?"np":"nn").focus();return}
+  newOk:d=>{const n=$("nn").value.trim(),pr=num($("np").value),e=$("ne");
+    if(!n){e.textContent="Falta el nombre.";$("nn").focus();return}
+    if(!pr&&d.s!=="r"){e.textContent="Falta el precio de venta.";$("np").focus();return}
     const c=d.c||"",same=P.find(p=>p.s===norm(n));if(!c&&same){e.textContent="Ya existe un producto con ese nombre.";return}
+    let q=0,x="";
+    if(d.s==="r"){q=qn($("nq")?$("nq").value:"");x=newNv?"":parseExp($("nd")?$("nd").value:"");
+      if(!(q>0)){e.textContent="¿Cuántos llegaron?";if($("nq"))$("nq").focus();return}
+      if(!newNv&&!x){e.textContent=($("nd")&&$("nd").value)?"No entiendo la fecha. Son 6 números, ej: 311226":"Falta la fecha. Si no vence, toca No vence.";if($("nd"))$("nd").focus();return}
+      if(x&&diff(x)<0){e.textContent="Esa fecha ya pasó. Revísala.";if($("nd"))$("nd").focus();return}}
     const k=c&&okId(c)?c:"p"+rid(),b=$("nb")?$("nb").value.trim():"",o={code:c,name:n,cat:$("ng").value,price:pr,pts:Date.now()};if($("nc")&&num($("nc").value))o.cost=num($("nc").value);if(b!=="")o.base=qn(b);
     commit([{c:"products",id:k,d:o},mv("new",{why:n+(pr?" a "+clp(pr):"")})]);if(c&&BACK.catPut)BACK.catPut(c,n);
-    if(ME.demo||!DB.products[k])DB.products[k]=Object.assign({},DB.products[k],o);build();closeSh();if(d.s==="s")add(PK.get(k));else if(d.s==="r")recSheet(PK.get(k));else{toast("Guardado: "+n);draw()}},
+    if(ME.demo||!DB.products[k])DB.products[k]=Object.assign({},DB.products[k],o);build();
+    if(d.s==="s"){closeSh();add(PK.get(k))}
+    else if(d.s==="r"){const p=PK.get(k),co=$("nc")?num($("nc").value):(p?p.cost:0),s=recSave(p,q,x,newNv,lastLoc,co,pr);recL.unshift(s.r);closeSh();beep(1);dirty();toast("Anotado: "+fq(q)+" "+n,()=>{recL=recL.filter(y=>y!==s.r);commit([s.un]);commit([mv("undo",{why:"la llegada de "+fq(q)+" "+n})]);dirty()})}
+    else{closeSh();toast("Guardado: "+n);draw()}},
+  nnv2:()=>{newNv=!newNv;const b=$("nnv2b"),d=$("nd"),m=$("nm");if(b){b.textContent=newNv?"\u2714 No vence":"No vence";b.classList.toggle("on",newNv)}if(d)d.disabled=newNv;if(m)m.innerHTML=newNv?"<b>No vence</b>":expMsg(parseExp(d?d.value:""),d?d.value:"")},
   sf:d=>{stF=d.v;stN=60;drawStk()}, more:()=>{stN+=100;drawStk()},
   prod:d=>prodSheet(d.k),
   recv:d=>{const p=PK.get(d.k),n=qn($("sa").value);if(!p||!n){$("sa").focus();return}commit([{c:"products",id:p.k,d:Object.assign(prodDoc(p),{base:p.base===null?n:INC(n)})},mv("stock",{why:p.name+": llegaron "+fq(n)+" (de "+fq(p.track?p.stock:0)+" a "+fq((p.track?p.stock:0)+n)+")"})]);closeSh();toast("Sumé "+fq(n)+" a "+p.name);dirty()},
@@ -713,6 +727,7 @@ function recSheet(p){
   <p class="red" id="re"></p><button class="w" data-ok data-do="rOk" style="min-height:58px">Guardar</button>`);recPaint()}
 function recPaint(){$("rdw").classList.toggle("hide",R.nv);$("rlw").classList.toggle("hide",R.nv);$("rnv").classList.toggle("on",R.nv);$("rnv").textContent=R.nv?"✔ No vence":"No vence";document.querySelectorAll("#rl button").forEach(b=>b.classList.toggle("on",b.dataset.v===R.loc))}
 INP.rd=t=>{$("rm").innerHTML=expMsg(parseExp(t.value),t.value)};
+INP.nd=t=>{if(newNv)return;const m=$("nm");if(m)m.innerHTML=expMsg(parseExp(t.value),t.value)};
 INP.fq=t=>{const r=fastRows.find(x=>x.i==t.dataset.row);if(r)r.q=t.value};
 INP.fn=t=>{const r=fastRows.find(x=>x.i==t.dataset.row);if(r)r.name=t.value};
 INP.fp=t=>{const r=fastRows.find(x=>x.i==t.dataset.row);if(r)r.price=t.value};
