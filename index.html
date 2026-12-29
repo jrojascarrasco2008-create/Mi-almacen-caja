@@ -952,7 +952,7 @@ function listen(onText,onErr){
   if(!SR){onErr("nosupport");return null;}
   let r;try{r=new SR();}catch(e){onErr("nosupport");return null;}
   r.lang="es-CL";r.interimResults=false;r.maxAlternatives=1;
-  r.onresult=e=>{try{onText((e.results[0][0].transcript||"").trim());}catch(x){onErr("err");}};
+  r.onresult=e=>{try{onText([...e.results].map(x=>x[0].transcript||"").join(" ").replace(/\s+/g," ").trim());}catch(x){onErr("err");}};
   r.onerror=e=>onErr((e&&e.error)||"err");
   try{r.start();}catch(e){onErr("err");}
   return r;
@@ -961,6 +961,8 @@ const cap=s=>String(s||"").trim().replace(/(^|\s)([a-zñáéíóú])/g,(m,a,b)=>
 function esNum(s){
   s=" "+String(s||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")+" ";
   const U={cero:0,un:1,uno:1,una:1,dos:2,tres:3,cuatro:4,cinco:5,seis:6,siete:7,ocho:8,nueve:9,diez:10,once:11,doce:12,trece:13,catorce:14,quince:15,dieciseis:16,diecisiete:17,dieciocho:18,diecinueve:19,veinte:20,veintiuno:21,veintidos:22,veintitres:23,veinticuatro:24,veinticinco:25,veintiseis:26,veintisiete:27,veintiocho:28,veintinueve:29,treinta:30,cuarenta:40,cincuenta:50,sesenta:60,setenta:70,ochenta:80,noventa:90,cien:100,ciento:100,doscientos:200,trescientos:300,cuatrocientos:400,quinientos:500,seiscientos:600,setecientos:700,ochocientos:800,novecientos:900};
+  /* el teléfono puede escribir 15.000, 15 000, $15.000, 15mil o 15 1000 */
+  s=s.replace(/\$/g," ").replace(/(\d)([a-z])/g,"$1 $2").replace(/(^|\D)(\d{1,3}) 1000(?!\d)/g,"$1$2 mil").replace(/(^|[^\d])(\d{1,3})((?:[\s.,]\d{3})+)(?!\d)/g,(m,a,b,c)=>a+b+c.replace(/\D/g,""));
   let total=0,cur=0,got=false;
   for(const w of s.replace(/[.,]/g,"").split(/\s+/).filter(Boolean)){
     if(/^\d+$/.test(w)){cur+=parseInt(w,10);got=true;}
@@ -990,21 +992,22 @@ function qfSheet(){
 const qfIn=f=>$(f==="name"?"qfn":f==="amount"?"qfa":"qft");
 function qfHeard(f,t){const inp=qfIn(f),e=$("qfe");if(!inp)return;
   if(f==="name")inp.value=cap(t);
-  else if(f==="amount"){const n=esNum(t);inp.value=isNaN(n)?"":n;}
+  else if(f==="amount"){let n=esNum(t);if(n>0&&n<100){inp.value=n*1000;if(e)e.textContent="Escuché "+n+" y puse "+clp(n*1000)+". Corrígelo si no era eso.";return}inp.value=n>0?n:"";}
   else inp.value=phoneDigits(t);
   if(e)e.textContent=inp.value?("Escuché: "+(f==="amount"?clp(num(inp.value)):inp.value)):"No te entendí. Intenta de nuevo o escribe.";
 }
 const qfErrTxt=err=>(err==="not-allowed"||err==="service-not-allowed")?"Dale permiso al micrófono en el candado del navegador.":err==="nosupport"?"Tu teléfono no permite dictado. Escríbelo nomás.":err==="no-speech"?"No te escuché. Toca 🎤 y habla de nuevo.":"No pude escuchar. Intenta de nuevo o escribe.";
 Object.assign(ACT,{
-  qfia:()=>qfSheet(),
+  qfia:()=>{qfSheet.ok=0;qfSheet()},
   qfMic:d=>{const e=$("qfe");if(e)e.textContent="🎤 Escuchando… habla ahora";listen(t=>qfHeard(d.f,t),err=>{if(e)e.textContent=qfErrTxt(err)});},
   qfAll:()=>{const e=$("qfe");if(e)e.textContent="🎤 Di el nombre…";
-    const step=(f,next,msg)=>listen(t=>{qfHeard(f,t);if(next){if(e&&msg)e.textContent=msg;setTimeout(next,700);}},err=>{if(e)e.textContent=qfErrTxt(err);});
+    const step=(f,next,msg)=>listen(t=>{qfHeard(f,t);if(next){if(e&&msg)e.textContent=(f==="amount"?e.textContent+" ":"")+msg;setTimeout(next,700);}},err=>{if(e)e.textContent=qfErrTxt(err);});
     step("name",()=>step("amount",()=>step("tel",null,""),"🎤 Di el número, o espera…"),"🎤 Di el monto…");
   },
   qfSave:()=>{const name=($("qfn").value||"").trim(),amt=num($("qfa").value),tel=($("qft").value||"").replace(/\D/g,""),e=$("qfe");
     if(!name){if(e)e.textContent="Falta el nombre.";$("qfn").focus();return;}
     if(!(amt>0)){if(e)e.textContent="Falta el monto.";$("qfa").focus();return;}
+    if(amt<100&&qfSheet.ok!==amt){qfSheet.ok=amt;if(e)e.textContent="¿Son "+clp(amt)+"? Si eran "+clp(amt*1000)+", corrígelo. Si está bien, toca Guardar de nuevo.";$("qfa").focus();return;}
     const c=cls().find(x=>norm(x.name)===norm(name)),id=c?c.id:"c"+rid();
     const d={debt:INC(amt),ts:Date.now()};if(!c){d.id=id;d.name=name;}if(tel)d.tel=tel;
     commit([{c:"clients",id,d},mv("fiado",{amt,why:name})]);
