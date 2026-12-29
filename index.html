@@ -353,7 +353,7 @@ function prodDoc(p){return{code:p.code||"",name:p.name,cat:p.cat}}
 function hit(code){
   code=String(code).trim();const p=PC.get(code);
   if(!p&&/^299\d{10}$/.test(code)){const c=cls().find(x=>x.cod===code);if(!c||!pOn()){beep(0);toast(c?"Activa Clientes frecuentes en Ajustes.":"Esa tarjeta no es de este almacén.")}else if(view!=="rec"){buyer=c.id;beep(2);touch();toast("👤 "+c.name+" · "+(c.s||0)+" de "+pN()+" visitas")}return}
-  if(p){if(view==="rec"){if(fastLoad)fastAdd(p);else{beep(1);recSheet(p)}}else add(p);return}beep(0);openNew(code,(cfgS.cat||{})[code]||"",view==="rec"?"r":"s")}
+  if(view==="rec"&&fastLoad){fastAdd(code,p);return}if(p){if(view==="rec"){beep(1);recSheet(p)}else add(p);return}beep(0);openNew(code,(cfgS.cat||{})[code]||"",view==="rec"?"r":"s")}
 function openNew(code,name,md){
   const s=cfgS,pr=(s.prices||{})[code]||0,co=(s.costs||{})[code]||0;
   sheet(`<h2>Producto nuevo</h2><p class="mut" id="nx">${code?"Código "+esc(code)+(name?"":" · buscando el nombre…"):"Sin código de barras"}</p>
@@ -675,20 +675,24 @@ function recSave(p,q,x,nv,loc,co,pr){
   commit([{c:"products",id:p.k,d:o},mv("recv",{why:fq(q)+" "+p.name+(x?" \u00b7 vence "+dig(x):"")})]);
   return{id,un,r:{n:p.name,q,t:x?"Vence "+dig(x)+" \u00b7 "+loc:"No vence"}}}
 function fastRow(r){
-  return `<div class="card" style="padding:12px;margin:0 0 8px" id="fr${r.i}"><div class="top"><b>${esc(r.name)}</b><button class="lnk red" data-do="fastRm" data-row="${r.i}">Quitar</button></div>`
-   +`<div class="row"><div style="flex:1"><label for="fq${r.i}">Cantidad</label><input id="fq${r.i}" class="bigi" inputmode="decimal" autocomplete="off" data-in="fq" data-row="${r.i}" value="${esc(r.q)}"></div>`
-   +`<div style="flex:2"><label for="fd${r.i}">\u00bfCu\u00e1ndo vence?</label><input id="fd${r.i}" class="bigi" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="311226" data-in="fd" data-row="${r.i}" value="${esc(r.raw)}" ${r.nv?"disabled":""}></div></div>`
-   +`<div class="row" style="margin-top:4px;align-items:center"><button class="sec" data-do="fastNvRow" data-row="${r.i}" style="flex:none">${r.nv?"\u2714 No vence":"No vence"}</button><span class="mut" id="fm${r.i}" style="font-size:14px">${r.nv?"":expMsg(parseExp(r.raw),r.raw)}</span></div></div>`;
+  return `<div class="card" style="padding:12px;margin:0 0 8px" id="fr${r.i}">`
+   +`<div class="top"><span class="mut num" style="font-size:13px">${r.code?esc(r.code):"sin c\u00f3digo"}</span><button class="lnk red" data-do="fastRm" data-row="${r.i}">Quitar</button></div>`
+   +`<label for="fn${r.i}">Nombre</label><input id="fn${r.i}" autocomplete="off" placeholder="Nombre del producto" data-in="fn" data-row="${r.i}" value="${esc(r.name)}">`
+   +`<div class="row" style="margin-top:6px"><div style="flex:1"><label for="fq${r.i}">Cantidad</label><input id="fq${r.i}" class="bigi" inputmode="decimal" autocomplete="off" data-in="fq" data-row="${r.i}" value="${esc(r.q)}"></div>`
+   +`<div style="flex:1"><label for="fp${r.i}">Precio</label><input id="fp${r.i}" class="bigi num" inputmode="numeric" autocomplete="off" placeholder="$" data-in="fp" data-row="${r.i}" value="${r.price?esc(r.price):""}"></div></div>`
+   +`<label for="fd${r.i}" style="margin-top:6px">\u00bfCu\u00e1ndo vence?</label><div class="row" style="align-items:center"><input id="fd${r.i}" class="bigi" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="311226" data-in="fd" data-row="${r.i}" value="${esc(r.raw)}" ${r.nv?"disabled":""} style="flex:2"><button class="sec" data-do="fastNvRow" data-row="${r.i}" style="flex:none">${r.nv?"\u2714 No vence":"No vence"}</button></div><span class="mut" id="fm${r.i}" style="font-size:14px">${r.nv?"":expMsg(parseExp(r.raw),r.raw)}</span></div>`;
 }
-function fastAdd(p){
-  const ex=fastRows.find(r=>r.k===p.k);
-  if(ex){ex.q=String((qn(ex.q)||0)+1);drawRec();const el=$("fr"+ex.i);if(el){el.scrollIntoView({block:"center"});el.style.outline="2px solid var(--ac)";setTimeout(()=>{const e=$("fr"+ex.i);if(e)e.style.outline=""},800)}}
-  else{fastRows.push({i:fastSeq++,k:p.k,code:p.code||"",name:p.name,q:"1",raw:"",nv:false});drawRec()}
+function fastFlash(i){const el=$("fr"+i);if(el){el.scrollIntoView({block:"center"});el.style.outline="2px solid var(--ac)";setTimeout(()=>{const e=$("fr"+i);if(e)e.style.outline=""},800)}}
+function fastAdd(code,p){
+  const ex=fastRows.find(r=>code&&r.code===code);
+  if(ex){ex.q=String((qn(ex.q)||0)+1);drawRec();fastFlash(ex.i);}
+  else{const row={i:fastSeq++,code:code||"",k:p?p.k:null,name:p?p.name:"",q:"1",raw:"",nv:false,price:p&&p.price?String(p.price):""};fastRows.push(row);drawRec();
+    if(!row.name&&code){findName(code).then(n=>{if(n){const r=fastRows.find(x=>x.i===row.i);if(r&&!r.name){r.name=n;const el=$("fn"+r.i);if(el&&!el.value)el.value=n;else if(!el)drawRec()}}}).catch(()=>{});}}
   beep(1);setTimeout(()=>{if(view==="rec"&&!sh.open)$("q").focus()},30)}
 function drawRec(){
   let h="";
   if(fastLoad){
-    h+=`<div class="card"><div class="top"><h2>\u26a1 Carga r\u00e1pida</h2><button class="lnk" data-do="fast">Salir</button></div><p class="mut">Escanea varios productos de corrido. A cada uno ponle su cantidad y su fecha. Al final toca Guardar todo.</p></div>`;
+    h+=`<div class="card"><div class="top"><h2>\u26a1 Carga r\u00e1pida</h2><button class="lnk" data-do="fast">Salir</button></div><p class="mut">Escanea varios productos de corrido. A cada uno ponle nombre (sale solo), cantidad, precio y fecha. Al final, Guardar todo.</p></div>`;
     h+=`<div id="fastlist">${fastRows.map(fastRow).join("")||`<p class="mut" style="text-align:center;padding:10px 6px">Escanea el primero con tu lector\u2026</p>`}</div>`;
     h+=`<button class="w" data-do="fastSave" style="margin:2px 0 10px;min-height:56px">Guardar todo${fastRows.length?" ("+fastRows.length+")":""}</button>`;
   }else{
@@ -710,6 +714,8 @@ function recSheet(p){
 function recPaint(){$("rdw").classList.toggle("hide",R.nv);$("rlw").classList.toggle("hide",R.nv);$("rnv").classList.toggle("on",R.nv);$("rnv").textContent=R.nv?"✔ No vence":"No vence";document.querySelectorAll("#rl button").forEach(b=>b.classList.toggle("on",b.dataset.v===R.loc))}
 INP.rd=t=>{$("rm").innerHTML=expMsg(parseExp(t.value),t.value)};
 INP.fq=t=>{const r=fastRows.find(x=>x.i==t.dataset.row);if(r)r.q=t.value};
+INP.fn=t=>{const r=fastRows.find(x=>x.i==t.dataset.row);if(r)r.name=t.value};
+INP.fp=t=>{const r=fastRows.find(x=>x.i==t.dataset.row);if(r)r.price=t.value};
 INP.fd=t=>{const r=fastRows.find(x=>x.i==t.dataset.row);if(r){r.raw=t.value;r.nv=false}const m=$("fm"+t.dataset.row);if(m)m.innerHTML=expMsg(parseExp(t.value),t.value)};
 
 /* Vencimientos */
@@ -760,9 +766,14 @@ Object.assign(ACT,{
   fastNvRow:d=>{const r=fastRows.find(x=>x.i==d.row);if(r){r.nv=!r.nv;if(r.nv)r.raw=""}drawRec();setTimeout(()=>{if(view==="rec"&&!sh.open)$("q").focus()},30)},
   fastSave:()=>{if(!fastRows.length){toast("Escanea productos primero.");return}
     const keep=[];let saved=0;
-    for(const r of fastRows){const p=PK.get(r.k),q=qn(r.q),x=r.nv?"":parseExp(r.raw);if(!p)continue;if(!(q>0)||(!r.nv&&(!x||diff(x)<0))){keep.push(r);continue}const s=recSave(p,q,x,r.nv,lastLoc,p.cost,p.price);recL.unshift(s.r);saved++}
+    for(const r of fastRows){const name=(r.name||"").trim(),q=qn(r.q),x=r.nv?"":parseExp(r.raw),pr=num(r.price);
+      if(!name||!(q>0)||(!r.nv&&(!x||diff(x)<0))){keep.push(r);continue}
+      let p,co,price;const known=r.k&&PK.get(r.k);
+      if(known){p=PK.get(r.k);co=p.cost;price=pr||p.price}
+      else{p={k:r.code&&okId(r.code)?r.code:"p"+rid(),code:r.code||"",name,cat:guess(name),cost:0,price:pr,base:null};co=0;price=pr}
+      const s=recSave(p,q,x,r.nv,lastLoc,co,price);recL.unshift(s.r);saved++}
     fastRows=keep;drawRec();beep(saved?2:0);dirty();
-    toast(saved?("Guardé "+saved+" producto"+(saved>1?"s":"")+(keep.length?", faltan "+keep.length+" por completar":"")):"Completa la cantidad y la fecha de cada uno");
+    toast(saved?("Guardé "+saved+" producto"+(saved>1?"s":"")+(keep.length?", faltan "+keep.length:"")):"A cada fila ponle al menos nombre, cantidad y fecha");
     setTimeout(()=>{if(view==="rec"&&!sh.open)$("q").focus()},30)}, vm:()=>{vtoN+=40;drawVto()},
   rExp:d=>{R.nv=false;$("rd").value=dig(d.v);INP.rd($("rd"));recPaint()}, rNv:()=>{R.nv=!R.nv;recPaint()}, rLoc:d=>{R.loc=lastLoc=d.v;recPaint()},
   rOk:()=>{const p=PK.get(R.k),e=$("re"),q=qn($("rq").value),x=R.nv?"":parseExp($("rd").value);if(!p)return;
