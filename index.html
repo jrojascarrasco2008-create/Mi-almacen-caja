@@ -366,8 +366,14 @@ function openNew(code,name,md){
 async function findName(c){
   if(ME.demo||!BACK.catGet)return null;const n=await BACK.catGet(c).catch(()=>null);if(n)return n;
   if(navigator.onLine===false||!/^\d{8,14}$/.test(c))return null;
-  try{const a=new AbortController();setTimeout(()=>a.abort(),5000);const j=await(await fetch("https://world.openfoodfacts.org/api/v2/product/"+c+".json?fields=product_name,brands,quantity",{signal:a.signal})).json(),q=j&&j.status===1&&j.product;
-    return q?[q.product_name,(q.brands||"").split(",")[0],q.quantity].filter(Boolean).join(" ").trim()||null:null}catch(e){return null}}
+  try{const a=new AbortController();setTimeout(()=>a.abort(),5000);
+    const r=await fetch("https://world.openfoodfacts.org/api/v0/product/"+c+".json?fields=product_name_es,product_name,generic_name_es,brands,quantity",{signal:a.signal});
+    if(!r.ok)return null;const j=await r.json();const p=j&&(j.status===1||j.status==="success")&&j.product;if(!p)return null;
+    let nm=(p.product_name_es||p.product_name||p.generic_name_es||"").trim();if(!nm)return null;
+    const b=(p.brands||"").split(",")[0].trim();if(b&&nm.toLowerCase().indexOf(b.toLowerCase())<0)nm=b+" "+nm;
+    const qq=(p.quantity||"").toString().trim();if(qq&&nm.toLowerCase().indexOf(qq.toLowerCase())<0)nm+=" "+qq;
+    nm=nm.replace(/\s+/g," ").slice(0,60).trim();return nm?nm.charAt(0).toUpperCase()+nm.slice(1):null;
+  }catch(e){return null}}
 
 function paySheet(){
   if(!cart.length)return;
