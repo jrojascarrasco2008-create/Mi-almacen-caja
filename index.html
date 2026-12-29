@@ -353,7 +353,7 @@ function prodDoc(p){return{code:p.code||"",name:p.name,cat:p.cat}}
 function hit(code){
   code=String(code).trim();const p=PC.get(code);
   if(!p&&/^299\d{10}$/.test(code)){const c=cls().find(x=>x.cod===code);if(!c||!pOn()){beep(0);toast(c?"Activa Clientes frecuentes en Ajustes.":"Esa tarjeta no es de este almacén.")}else if(view!=="rec"){buyer=c.id;beep(2);touch();toast("👤 "+c.name+" · "+(c.s||0)+" de "+pN()+" visitas")}return}
-  if(p){if(view==="rec"){beep(1);recSheet(p)}else add(p);return}beep(0);openNew(code,(cfgS.cat||{})[code]||"",view==="rec"?"r":"s")}
+  if(p){if(view==="rec"){if(fastLoad)fastReceive(p);else{beep(1);recSheet(p)}}else add(p);return}beep(0);openNew(code,(cfgS.cat||{})[code]||"",view==="rec"?"r":"s")}
 function openNew(code,name,md){
   const s=cfgS,pr=(s.prices||{})[code]||0,co=(s.costs||{})[code]||0;
   sheet(`<h2>Producto nuevo</h2><p class="mut" id="nx">${code?"Código "+esc(code)+(name?"":" · buscando el nombre…"):"Sin código de barras"}</p>
@@ -661,13 +661,42 @@ function drawHome(){
 
 /* Llegó stock */
 let recL=[],R=null,lastExp="",lastLoc="Tienda";
+let fastLoad=false,fastExp="",fastNv=false,fastQty=1,fastRaw="";
 function parseExp(t){const s=String(t).replace(/\D/g,"");let d,m,y;
   if(s.length===6||s.length===8){d=+s.slice(0,2);m=+s.slice(2,4);y=+s.slice(4);if(y<100)y+=2000}else if(s.length===4){m=+s.slice(0,2);y=2000+ +s.slice(2);d=new Date(y,m,0).getDate()}else return "";
   const x=new Date(y,m-1,d,12);return m<1||m>12||x.getMonth()!==m-1||x.getDate()!==d?"":iso(x)}
 const dig=e=>{const p=e.split("-");return p[2]+"/"+p[1]+"/"+p[0]};
 function expMsg(v,raw){const s=String(raw).replace(/\D/g,"").length;return v?(diff(v)<0?`<span class="red">⚠️ Esa fecha ya pasó. Revísala.</span>`:`<span class="grn">✔ ${dig(v)} · ${diff(v)===0?"vence hoy":"en "+pl(diff(v),"día")}</span>`):s>=6?`<span class="red">⚠️ No entiendo la fecha. Son 6 números: 311226</span>`:"Día, mes y año: 311226 es el 31 de diciembre de 2026."}
+function recSave(p,q,x,nv,loc,co,pr){
+  const ch=co!==p.cost||pr!==p.price,id=Date.now(),o=Object.assign(prodDoc(p),{nv:!!nv});let un;
+  if(ch)Object.assign(o,{cost:co,price:pr,pts:id-1});else if(!DB.products[p.k])Object.assign(o,{cost:co,price:pr,pts:0});
+  if(nv){o.base=p.base===null?q:INC(q);un={c:"products",id:p.k,d:{base:INC(-q)}}}
+  else{o.life=diff(x);lastExp=x;commit([{c:"items",id:String(id),d:{id,code:p.code||"",name:p.name,exp:x,qty:q,loc,aviso:avDias(diff(x)),cost:co,price:pr,offer:false,offerTxt:"",st:"active",ts:id}}]);un={c:"items",id:String(id),d:{st:"del"}};if(p.code&&BACK.catPut)BACK.catPut(p.code,p.name)}
+  commit([{c:"products",id:p.k,d:o},mv("recv",{why:fq(q)+" "+p.name+(x?" \u00b7 vence "+dig(x):"")})]);
+  return{id,un,r:{n:p.name,q,t:x?"Vence "+dig(x)+" \u00b7 "+loc:"No vence"}}}
+function fastReceive(p){
+  if(!fastNv&&(!fastExp||diff(fastExp)<0)){beep(0);toast("Pon arriba la fecha del lote, o toca No vence.");drawRec();if(view==="rec")setTimeout(()=>{const f=$("fxd");if(f)f.focus()},40);return}
+  const s=recSave(p,fastQty,fastNv?"":fastExp,fastNv,lastLoc,p.cost,p.price);recL.unshift(s.r);beep(1);dirty();
+  toast("+"+fq(fastQty)+" "+p.name,()=>{recL=recL.filter(y=>y!==s.r);commit([s.un]);commit([mv("undo",{why:"la llegada de "+fq(fastQty)+" "+p.name})]);dirty()});
+  drawRec();setTimeout(()=>{if(view==="rec"&&!sh.open)$("q").focus()},30)}
 function drawRec(){
-  $("recl").innerHTML=(recL.length?`<div class="card"><h2>Recién anotado</h2>${recL.map(r=>`<div class="li"><div><b>${esc(r.n)}</b><div class="mut">${r.t}</div></div><b class="num grn" style="font-size:20px">+${fq(r.q)}</b></div>`).join("")}</div>`:"")+`<button class="sec w" data-do="stkAll">📦 Ver todo lo que hay</button>`}
+  let h="";
+  if(fastLoad){
+    h+=`<div class="card"><div class="top"><h2>\u26a1 Carga r\u00e1pida</h2><button class="lnk" data-do="fast">Salir</button></div>`
+     +`<p class="mut">Pon la fecha una vez y escanea de corrido con tu lector. Cada escaneo se anota solo.</p>`
+     +`<label for="fxd">Fecha para todo este lote</label>`
+     +`<input id="fxd" class="bigi" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="311226" data-in="fxd" value="${esc(fastRaw)}" ${fastNv?"disabled":""}>`
+     +`<p class="mut" id="fxm" style="font-size:15px">${fastNv?"<b>No vence</b>":expMsg(fastExp,fastRaw)}</p>`
+     +`<div class="pick"><button data-do="fastNv" id="fnv" class="${fastNv?"on":""}">No vence</button></div>`
+     +`<label>\u00bfCu\u00e1ntos llegan de cada uno?</label>`
+     +`<div class="seg" id="fqs">${[1,6,12,24].map(n=>`<button data-do="fastQ" data-v="${n}" class="${fastQty===n?"on":""}">${n}</button>`).join("")}</div>`
+     +`<div class="row" style="margin-top:6px"><input id="fxq" inputmode="numeric" autocomplete="off" placeholder="otra cantidad" data-in="fxq" value="${[1,6,12,24].includes(fastQty)?"":fastQty}"></div></div>`;
+  }else{
+    h+=`<button class="sec w" data-do="fast" style="margin-bottom:10px">\u26a1 Carga r\u00e1pida (escanea varios seguidos)</button>`;
+  }
+  h+=(recL.length?`<div class="card"><h2>Reci\u00e9n anotado</h2>${recL.map(r=>`<div class="li"><div><b>${esc(r.n)}</b><div class="mut">${r.t}</div></div><b class="num grn" style="font-size:20px">+${fq(r.q)}</b></div>`).join("")}</div>`:"")+`<button class="sec w" data-do="stkAll">\ud83d\udce6 Ver todo lo que hay</button>`;
+  $("recl").innerHTML=h;}
+
 function recSheet(p){
   const nv=p.nv!==undefined?!!p.nv:/^(ase|cig)$/.test(p.cat)&&!p.lots.length;R={k:p.k,nv,loc:lastLoc};
   const lf=p.life||(cfgS.life||{})[p.code]||0,pk=[];if(lastExp&&diff(lastExp)>=0)pk.push([lastExp,"Igual que el anterior: "+fmt(lastExp)]);if(lf>0){const e=iso(day0(lf));if(e!==lastExp)pk.push([e,"Como la otra vez: "+fmt(e)])}
@@ -680,6 +709,8 @@ function recSheet(p){
   <p class="red" id="re"></p><button class="w" data-ok data-do="rOk" style="min-height:58px">Guardar</button>`);recPaint()}
 function recPaint(){$("rdw").classList.toggle("hide",R.nv);$("rlw").classList.toggle("hide",R.nv);$("rnv").classList.toggle("on",R.nv);$("rnv").textContent=R.nv?"✔ No vence":"No vence";document.querySelectorAll("#rl button").forEach(b=>b.classList.toggle("on",b.dataset.v===R.loc))}
 INP.rd=t=>{$("rm").innerHTML=expMsg(parseExp(t.value),t.value)};
+INP.fxd=t=>{fastRaw=t.value;fastNv=false;fastExp=parseExp(t.value);const m=$("fxm");if(m)m.innerHTML=expMsg(fastExp,t.value);if(fastExp&&diff(fastExp)>=0){const q=$("q");if(q)q.focus()}};
+INP.fxq=t=>{const n=qn(t.value);if(n>0){fastQty=n;document.querySelectorAll("#fqs button").forEach(b=>b.classList.remove("on"))}};
 
 /* Vencimientos */
 let vtoN=20;
@@ -723,18 +754,17 @@ function saved(A){return A.sv||A.w?`<div class="card" style="background:var(--wa
 function winner(A){const L=Object.values(A.prods).filter(p=>p.q>0&&!p.k.startsWith("m-"));if(!L.length)return "";const q=L.slice().sort((a,b)=>b.q-a.q)[0],g=L.slice().sort((a,b)=>(b.tc-b.c)-(a.tc-a.c))[0],gv=g.tc-g.c;
   return `<div class="win"><div class="card"><div class="mut">🏆 El más vendido</div><b style="font-size:19px">${esc(q.n)}</b><div class="mut num">${q.q===1?"1 unidad":dots(q.q)+" unidades"}</div></div><div class="card"><div class="mut">💎 El que más te deja</div>${gv>0?`<b style="font-size:19px">${esc(g.n)}</b><div class="mut num">${clp(gv)} de ganancia</div>`:`<div class="mut">Pon los costos en Stock para saberlo.</div>`}</div></div>`}
 Object.assign(ACT,{
-  stkAll:()=>{stF="";nav("stk",1)}, vm:()=>{vtoN+=40;drawVto()},
+  stkAll:()=>{stF="";nav("stk",1)},
+  fast:()=>{fastLoad=!fastLoad;drawRec();if(view==="rec")setTimeout(()=>{const f=$("fxd");(fastLoad&&f&&!fastNv&&!fastExp?f:$("q")).focus()},40)},
+  fastNv:()=>{fastNv=!fastNv;if(fastNv){fastExp="";fastRaw=""}drawRec();setTimeout(()=>{if(view==="rec"&&!sh.open)$("q").focus()},30)},
+  fastQ:d=>{fastQty=+d.v;drawRec();setTimeout(()=>{if(view==="rec"&&!sh.open)$("q").focus()},30)}, vm:()=>{vtoN+=40;drawVto()},
   rExp:d=>{R.nv=false;$("rd").value=dig(d.v);INP.rd($("rd"));recPaint()}, rNv:()=>{R.nv=!R.nv;recPaint()}, rLoc:d=>{R.loc=lastLoc=d.v;recPaint()},
   rOk:()=>{const p=PK.get(R.k),e=$("re"),q=qn($("rq").value),x=R.nv?"":parseExp($("rd").value);if(!p)return;
     if(!(q>0)){e.textContent="¿Cuántos llegaron?";$("rq").focus();return}
     if(!R.nv&&!x){e.textContent=$("rd").value?"No entiendo la fecha. Son 6 números, ej: 311226":"Falta la fecha. Si no vence, toca “No vence”.";$("rd").focus();return}
     if(x&&diff(x)<0){e.textContent="Esa fecha ya pasó. Revísala o no lo recibas.";$("rd").focus();return}
-    const co=$("rc")?num($("rc").value):p.cost,pr=$("rp")?num($("rp").value):p.price,ch=co!==p.cost||pr!==p.price,id=Date.now(),o=Object.assign(prodDoc(p),{nv:R.nv});let un;
-    if(ch)Object.assign(o,{cost:co,price:pr,pts:id-1});else if(!DB.products[p.k])Object.assign(o,{cost:co,price:pr,pts:0});
-    if(R.nv){o.base=p.base===null?q:INC(q);un={c:"products",id:p.k,d:{base:INC(-q)}}}
-    else{o.life=diff(x);lastExp=x;commit([{c:"items",id:String(id),d:{id,code:p.code||"",name:p.name,exp:x,qty:q,loc:R.loc,aviso:avDias(diff(x)),cost:co,price:pr,offer:false,offerTxt:"",st:"active",ts:id}}]);un={c:"items",id:String(id),d:{st:"del"}};if(p.code&&BACK.catPut)BACK.catPut(p.code,p.name)}
-    commit([{c:"products",id:p.k,d:o},mv("recv",{why:fq(q)+" "+p.name+(x?" · vence "+dig(x):"")})]);
-    const r={n:p.name,q,t:x?"Vence "+dig(x)+" · "+R.loc:"No vence"};recL.unshift(r);closeSh();beep(1);dirty();toast("Anotado: "+fq(q)+" "+p.name,()=>{recL=recL.filter(y=>y!==r);commit([un]);commit([mv("undo",{why:"la llegada de "+fq(q)+" "+p.name})]);dirty()})},
+    const co=$("rc")?num($("rc").value):p.cost,pr=$("rp")?num($("rp").value):p.price;
+    const s=recSave(p,q,x,R.nv,R.loc,co,pr);recL.unshift(s.r);closeSh();beep(1);dirty();toast("Anotado: "+fq(q)+" "+p.name,()=>{recL=recL.filter(y=>y!==s.r);commit([s.un]);commit([mv("undo",{why:"la llegada de "+fq(q)+" "+p.name})]);dirty()})},
   lot:d=>lotSheet(d.id), lo:d=>offSheet(d.id), lw:d=>qtyAsk(d.id,"w"), lg:d=>qtyAsk(d.id,"g"),
   lqOk:d=>{const x=findLot(d.id),n=qn($("lq").value);if(x&&n>0)lotOut(d.id,d.a,Math.min(n,x.l.qty))},
   loOk:d=>setOffer(d.id,d.t), loX:d=>{const v=num($("ox").value);if(v)setOffer(d.id,clp(v));else $("ox").focus()}, loOff:d=>setOffer(d.id,""),
