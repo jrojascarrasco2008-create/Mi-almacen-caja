@@ -204,7 +204,7 @@ requestAnimationFrame(function(){requestAnimationFrame(function(){if(!fin)spTo(4
 <div id="toast" class="hide" role="status"></div>
 <div id="gate"><h1 id="gt">🏪 Mi Almacén</h1><p id="gm" class="mut">Cargando…</p><div id="gb"></div></div>
 <script>
-const VER="micaja-v25";
+const VER="micaja-v26";
 "use strict";
 /* ===== Base ===== */
 const $=i=>document.getElementById(i);
@@ -1151,7 +1151,7 @@ Object.assign(ACT,{
     try{const L=(await mpApi("maquinas")).maquinas;if($("mpl"))$("mpl").innerHTML=L.length?L.map(m=>`<button class="li" data-do="mpUsa" data-id="${esc(m.id)}"><div><b>${esc(m.nom)}</b>${m.caja?"":`<div class="mut">Sin caja asignada</div>`}</div><span class="tag ${m.actual?"":"a"}">${m.actual?"En uso":"Elegir"}</span></button>`).join("")+`<p class="red" id="mpe"></p>`:`<p>No encontré máquinas en esa cuenta. Revisa que la Point Smart 2 tenga abierta <b>la misma cuenta</b> que conectaste.</p>`}catch(e){if($("mpl"))$("mpl").innerHTML=`<p class="red">${mpErr(e)}</p>`}},
   mpUsa:async d=>{const m=$("mpe");if(m)m.textContent="Vinculando…";try{await mpApi("usar",{maq:d.id});await mpSync(1);sheet(`<div class="huge grn">✔ Vinculada</div><p><b>Apaga y prende la maquinita una vez</b> para que tome el cambio.</p><p class="mut">Después haz una venta chica con tarjeta para probar, y revisa que salga la boleta como siempre.</p><button class="w" data-ok data-do="x">Entendido</button>`)}catch(e){if($("mpe"))$("mpe").textContent=mpErr(e)}},
   mpOff:()=>sheet(`<h2>¿Desconectar la maquinita?</h2><p>Vuelves a escribir el monto a mano en la máquina. Tus ventas anotadas no cambian.</p><button class="w" data-do="x">No, dejarla</button><button class="lnk w red" data-do="mpOff2">Sí, desconectar</button>`),
-  mpOff2:async()=>{try{const r=await mpApi("desconectar");MPK={on:1};await mpSync(1);sheet(`<h2>Desconectada</h2><p>${r.libre?"Apaga y prende la maquinita una vez para cobrar a mano.":"No pude soltar la máquina. En ella entra a Más → Modo vinculación y desactívalo."}</p><p>Ya borramos el permiso que teníamos guardado.</p><p class="mut">Si quieres cortarlo del todo, entra a Mercado Pago, busca en Seguridad las aplicaciones conectadas y quita “Mi Almacen”.</p><button class="w" data-ok data-do="x">Listo</button>`)}catch(e){toast(mpErr(e))}}
+  mpOff2:async()=>{try{const r=await mpApi("desconectar");MPK={on:1};await mpSync(1);sheet(`<h2>Desconectada</h2><p>${r.libre?"Apaga y prende la maquinita una vez para cobrar a mano.":"No pude soltar la máquina. En ella entra a Más → Modo vinculación y desactívalo."}</p><p>Ya borramos el permiso que teníamos guardado.</p><p class="mut">Si quieres cortarlo del todo, entra a mercadopago.cl → Configurar perfil → Seguridad → Aplicaciones conectadas → Mi Almacen → Quitar permisos.</p><button class="w" data-ok data-do="x">Listo</button>`)}catch(e){toast(mpErr(e))}}
 });
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){mpSync(mpEsp);if(MPC&&!MPC.duda)mpTic()}});setInterval(()=>mpSync(),3e5);
 /* ===== Demostración (sin Firebase) ===== */
