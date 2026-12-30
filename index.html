@@ -169,7 +169,7 @@ window.spEnd=function(mal){if(fin)return;clearTimeout(a);clearTimeout(b);if(!mal
 requestAnimationFrame(function(){requestAnimationFrame(function(){if(!fin)spTo(45,5)})})})();
 </script>
 <header id="hd"><button class="lnk" data-do="home" id="hb">← Inicio</button><h1 id="ht"></h1><span id="net"></span></header>
-<div id="nv"></div><div id="alertas" aria-live="polite"></div>
+<div id="mud"></div><div id="nv"></div><div id="alertas" aria-live="polite"></div>
 
 <section id="v-home"></section>
 <section id="v-ven" class="hide">
@@ -202,7 +202,7 @@ requestAnimationFrame(function(){requestAnimationFrame(function(){if(!fin)spTo(4
 <div id="toast" class="hide" role="status"></div>
 <div id="gate"><h1 id="gt">🏪 Mi Almacén</h1><p id="gm" class="mut">Cargando…</p><div id="gb"></div></div>
 <script>
-const VER="micaja-v21";
+const VER="micaja-v22";
 "use strict";
 /* ===== Base ===== */
 const $=i=>document.getElementById(i);
@@ -1098,7 +1098,7 @@ function qfDo(o){if(qfBusy)return;const T=turn();if(!o.old&&!T){openTurn(()=>qfD
   closeSh();beep(2);build();draw();dirty();toast((o.old?"Deuda antigua: ":"Fiado de hoy: ")+name+" ahora debe "+clp(debe),un)}
 /* ===== Maquinita de Mercado Pago =====
    Solo aparece si José la prende para este almacén en su panel. La venta se anota cuando el pago está confirmado. */
-const MPS="https://mi-almacen-cobros.j-rojas-carrasco-2008.workers.dev";/* dirección del servidor de cobros; vacía = todo esto queda dormido */
+const MPS="https://mi-almacen-cobros.mi-almacen.workers.dev";/* dirección del servidor de cobros; vacía = todo esto queda dormido */
 let MPK={},MPC=null,mpT=0,mpU=0,mpV="",mpEsp=false;
 const mpOk=()=>!!(MPK.on&&MPK.con&&MPK.maq),mpGuarda=()=>ls("caja-cobro",MPC?JSON.stringify(MPC):null);
 async function mpApi(r,b){if(ME.demo)return mpDemo(r,b||{});const t=await auth.currentUser.getIdToken(),x=await fetch(MPS+"/"+r,{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+t},body:JSON.stringify(Object.assign({sid:ME.sid},b)),signal:AbortSignal.timeout(15000)}),d=await x.json();if(!x.ok)throw Object.assign(new Error(d.e),{e:x.status>=500?"":d.e,d});return d}
@@ -1287,7 +1287,10 @@ try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}
 ACT.privOk=()=>{ls("caja-priv",PRIV);ls("almacen-acc","1");closeSh()};
 setInterval(()=>{if(ME.paid&&!ME.demo&&ME.sid&&ME.paid<Date.now()&&$("gate").classList.contains("hide"))enter()},6e4);
 addEventListener("online",()=>{if(BACK===fbBack&&ME.sid)autoPush()});
-/demo/.test(location.hash+location.search)?startDemo():startFb();
+/* La app se cambió de dirección. En la antigua: quien no ha entrado pasa solo a la nueva; quien ya entró ve el aviso y pasa cuando quiera. */
+const NDIR="https://caja.mi-almacen.workers.dev/",vieja=/\.github\.io$/.test(location.hostname);
+if(vieja&&ls("almacen-sid"))$("mud").innerHTML=`<div class="card"><b>📍 La app tiene dirección nueva</b><p class="mut" style="margin:6px 0 10px">Ábrela, entra con tu correo e instálala. Tus datos ya están allá. Después borra esta.</p><a class="btn w" href="${NDIR}" target="_blank" rel="noopener">Ir a la dirección nueva</a></div>`;
+if(vieja&&!ls("almacen-sid"))location.replace(NDIR+location.hash);else /demo/.test(location.hash+location.search)?startDemo():startFb();
 </script>
 </body>
 </html>
