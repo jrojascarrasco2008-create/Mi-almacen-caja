@@ -204,7 +204,7 @@ requestAnimationFrame(function(){requestAnimationFrame(function(){if(!fin)spTo(4
 <div id="toast" class="hide" role="status"></div>
 <div id="gate"><h1 id="gt">🏪 Mi Almacén</h1><p id="gm" class="mut">Cargando…</p><div id="gb"></div></div>
 <script>
-const VER="micaja-v26";
+const VER="micaja-v27";
 "use strict";
 /* ===== Base ===== */
 const $=i=>document.getElementById(i);
@@ -856,7 +856,7 @@ Object.assign(ACT,{
   ldOk:d=>{const x=findLot(d.id),v=parseExp($("ld").value);if(!x||!v){$("ld").focus();return}const o={exp:x.l.exp,aviso:x.l.aviso||2};commit([{c:"items",id:String(x.l.id),d:{exp:v,aviso:avDias(Math.max(0,diff(v)))}}]);commit([mv("stock",{why:x.p.name+": fecha de "+dig(o.exp)+" a "+dig(v)})]);closeSh();dirty();toast("Fecha corregida",()=>{commit([{c:"items",id:String(x.l.id),d:o}]);dirty()})}
 });
 /* ===== Ajustes, equipo, ayuda, privacidad y listas ===== */
-const RESPONSABLE="José, creador de Mi Almacén",PRIV="5";
+const RESPONSABLE="STRATS INC",PRIV="6";
 const waSup=t=>window.open("https://wa.me/"+SOPORTE+"?text="+encodeURIComponent(t),"_blank");
 const fdate=ms=>{const d=new Date(ms);return p2(d.getDate())+"/"+p2(d.getMonth()+1)+"/"+d.getFullYear()};
 const code8=s=>s.slice(0,4)+"-"+s.slice(4);
@@ -881,7 +881,7 @@ const PRIVT=`<h2>📄 Privacidad y condiciones</h2><p class="mut">Responsable: <
 <p><b>Maquinita de Mercado Pago (solo si el dueño la conecta)</b><br>La app manda el monto a la máquina y revisa si se pagó. Para eso guardamos cifrado el permiso que da Mercado Pago, y cada cobro hecho desde la app (monto, hora, quién cobró y si se pagó) por 90 días. Mercado Pago muestra un permiso más amplio, que incluye ver movimientos y hacer devoluciones: la app no hace ninguna de las dos. No vemos la tarjeta del cliente. Se guarda en Cloudflare, fuera de Chile. Al desconectar borramos el permiso, y también puedes quitarlo tú en Mercado Pago.</p>
 <p><b>Fiados y clientes</b><br>Pregunta antes de anotar a alguien. Solo nombre o apodo, sin RUT ni dirección.</p>
 <p><b>Tus derechos</b><br>Puedes pedir ver, corregir, llevarte o eliminar tus datos por el contacto de arriba. El dueño elimina el almacén en Ajustes; un empleado puede salir, pero lo que hizo queda en el historial.</p>
-<p><b>Condiciones del servicio</b><br>Se necesita un plan activo; si vence, la app se bloquea pero tus datos no se borran. Como todo software, la app puede tener fallos, errores o cortes de servicio, y seguimos corrigiéndolos; por eso sigue revisando tus productos y tu caja. Un problema puntual no da derecho a cancelar el plan ni a que se devuelva el mes ya pagado; pero si hay una falla grave y prolongada, te compensamos con más días o la devolución que corresponda. La app no emite boletas: debes entregarlas como siempre.</p>`;
+<p><b>Condiciones del servicio</b><br>Se necesita un plan activo. Puedes terminarlo cuando quieras, sin multa, con un mensaje de WhatsApp: la app sigue activa hasta el último día pagado. Si te arrepientes dentro de los 10 días del primer pago, te lo devolvemos completo. Si el plan vence, la app se bloquea; guardamos tus datos al menos 90 días y te avisamos antes de borrarlos. Como todo software, la app puede tener fallos, errores o cortes de servicio, y seguimos corrigiéndolos; por eso sigue revisando tus productos y tu caja. Si no puedes usarla por más de 24 horas seguidas por causa nuestra, te devolvemos esos días o los sumamos a tu plan, como prefieras. Esto no quita los demás derechos que te da la ley. La app no emite boletas: debes entregarlas como siempre.</p>`;
 const HELP=`<h2>❓ Cómo se usa</h2>
 <p><b>🚚 Cuando llega mercadería</b><br>Entra a Llegó stock, escanea, pon cuántos son y cuándo vencen. La fecha son 6 números: 311226 es el 31 de diciembre de 2026.</p>
 <p><b>🛒 Para vender</b><br>Escanea o busca, toca Cobrar y elige cómo te pagan. La primera venta del día te pide abrir la caja.</p>

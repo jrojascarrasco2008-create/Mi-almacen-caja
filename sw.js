@@ -1,4 +1,4 @@
-var V="micaja-v26",FB="micaja-fb-13.2.0",G="https://www.gstatic.com/firebasejs/13.2.0/firebase-",F=["./","./index.html","./manifest.json","./icon-192.png","./icon-512.png"];
+var V="micaja-v27",FB="micaja-fb-13.2.0",G="https://www.gstatic.com/firebasejs/13.2.0/firebase-",F=["./","./index.html","./manifest.json","./icon-192.png","./icon-512.png"];
 /* cache:"reload" para no guardar una copia vieja del navegador */
 self.addEventListener("install",function(e){e.waitUntil(Promise.all([caches.open(V).then(function(c){return Promise.all(F.map(function(u){return c.add(new Request(u,{cache:"reload"})).catch(function(){})}))}),
 caches.open(FB).then(function(c){return Promise.all(["app","auth","firestore"].map(function(m){var u=G+m+".js";return c.match(u).then(function(h){return h||c.add(u)}).catch(function(){})}))})]));self.skipWaiting()});
