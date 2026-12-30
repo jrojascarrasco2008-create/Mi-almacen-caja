@@ -139,6 +139,7 @@ summary{cursor:pointer;padding:8px 0;color:var(--mut);font-size:15px}
 }
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:up .16s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
 #lines .b button.p{min-height:44px}
+.lleva{margin-top:14px}.lleva div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;padding:6px 0}.lleva div+div{border-top:1px solid var(--br)}.lleva b{font-size:24px}
 </style>
 </head>
 <body>
@@ -457,16 +458,18 @@ function closeSheet(){const t=turn();if(!t)return;const see=seeCash(),ex=expecte
   sheet(`<h2>🔒 Cerrar caja</h2>${see?`<div class="card" style="background:var(--wash);border-color:transparent">${cashRows(t)}</div><p class="mut">Tarjeta, transferencia y fiado no van aquí: esa plata no está en el cajón.</p>`:`<p class="mut">Cuenta los billetes y monedas del cajón. Al cerrar verás si cuadra.</p>`}
   <label for="cc">¿Cuánta plata contaste?</label>${mon("cc","Ej: 84.500",0,'data-in="cc" data-f')}${see&&ex>=0?`<button class="sec w" data-do="ccOk" style="margin-top:8px">✔ Conté y está justo: ${clp(ex)}</button>`:""}<p id="cm" class="num" style="min-height:22px;margin-top:8px"></p>
   <details><summary>Ayúdame a contar</summary><div class="cnt">${BILL.map(x=>`<span class="num">${clp(x)}</span><input inputmode="numeric" placeholder="¿cuántos?" data-in="bill" data-x="${x}" aria-label="Cantidad de ${clp(x)}"><span class="num mut">$0</span>`).join("")}</div></details>
-  <label for="cl">¿Cuánto dejas de sencillo para mañana?</label>${mon("cl","Ej: 20.000",t.f||0,'data-in="cl"')}<p class="mut num" id="cr"></p><p class="red" id="ce"></p><button class="w" data-ok data-do="closeOk">Cerrar caja</button>`)}
+  <label for="cl">¿Cuánto dejas de sencillo para mañana?</label>${mon("cl","Ej: 20.000",t.f||0,'data-in="cl"')}<div id="cr"></div><p class="red" id="ce"></p><button class="w" data-ok data-do="closeOk">Cerrar caja</button>`)}
 function closeCalc(){const t=turn(),v=$("cc").value.trim(),n=num(v),l=num($("cl").value),m=$("cm");if(!t)return;$("ce").textContent="";
-  $("cr").textContent=v!==""&&n>=l?"Te llevas "+clp(n-l)+" y quedan "+clp(l)+" en el cajón.":"";if(!seeCash()||v===""){m.textContent="";return}
+  $("cr").innerHTML=v!==""&&n>=l?llevaHtml(n,l):"";if(!seeCash()||v===""){m.textContent="";return}
   const d=n-expected(t);m.className="num "+(d<0?"red":d>0?"amb":"grn");m.innerHTML=!d?"<b>✅ Cuadra justo</b>":d<0?"<b>Faltan "+clp(-d)+".</b> ¿Alguien sacó plata y no lo anotó? Cuenta otra vez.":"<b>Sobran "+clp(d)+".</b> ¿Faltó anotar una venta o un abono?"}
+/* Reparto del efectivo contado: lo que sale del local y lo que queda para partir mañana */
+const llevaHtml=(cnt,left)=>`<div class="card lleva num"><h2 style="font-size:17px;margin:0">💵 El efectivo</h2><div><span>💰 Te llevas</span><b class="grn">${clp((cnt||0)-(left||0))}</b></div><div><span>🏪 Dejas en el local</span><b>${clp(left||0)}</b></div></div>`;
 function cierreHtml(x){const y=x.pay||{},v=(y.efe||0)+(y.tar||0)+(y.tra||0)+(y.fia||0);
   return `<h2>Cierre de caja</h2><p class="mut">${when(x.ots)} a ${when(x.cts)} · cerró ${esc(x.cby||"")}</p><div class="card ${x.dif<0?"bad":x.dif>0?"warn":""}" style="${x.dif?"":"background:var(--wash);border-color:transparent"}"><b style="font-size:22px">${!x.dif?"✅ La caja cuadra":x.dif<0?"Faltan "+clp(-x.dif):"Sobran "+clp(x.dif)}</b></div>
   <div class="sum num"><span>Vendido (${pl(x.n||0,"venta")})</span><b>${clp(v)}</b><span class="mut">💵 Efectivo</span><span>${clp(y.efe||0)}</span><span class="mut">💳 Tarjeta</span><span>${clp(y.tar||0)}</span><span class="mut">📲 Transferencia</span><span>${clp(y.tra||0)}</span><span class="mut">📒 Fiado</span><span>${clp(y.fia||0)}</span>
-  <span class="tt">Partió con</span><span class="tt">${clp(x.f||0)}</span><span>Abonos de fiado</span><span>${clp(x.ab||0)}</span><span>Entró</span><span>${clp(x.in||0)}</span><span>Salió</span><span>${clp(-(x.out||0))}</span><span class="tt">Debía haber</span><b class="tt">${clp(x.exp)}</b><span>Se contó</span><b>${clp(x.cnt)}</b><span>Quedó en el cajón</span><b>${clp(x.left||0)}</b></div>
+  <span class="tt">Partió con</span><span class="tt">${clp(x.f||0)}</span><span>Abonos de fiado</span><span>${clp(x.ab||0)}</span><span>Entró</span><span>${clp(x.in||0)}</span><span>Salió</span><span>${clp(-(x.out||0))}</span><span class="tt">Debía haber</span><b class="tt">${clp(x.exp)}</b><span>Se contó</span><b>${clp(x.cnt)}</b></div>${llevaHtml(x.cnt,x.left)}
   <button class="w" style="margin-top:14px" data-do="cWa" data-id="${esc(x.id)}">📲 Enviar por WhatsApp</button><button class="sec w" style="margin-top:8px" data-do="x">Listo</button>`}
-function cierreTxt(x){const y=x.pay||{},v=(y.efe||0)+(y.tar||0)+(y.tra||0)+(y.fia||0);return `Cierre de caja ${when(x.cts)}\nVendido: ${clp(v)} (${pl(x.n||0,"venta")})\nEfectivo ${clp(y.efe||0)} · Tarjeta ${clp(y.tar||0)} · Transferencia ${clp(y.tra||0)} · Fiado ${clp(y.fia||0)}\nDebía haber ${clp(x.exp)} · Se contó ${clp(x.cnt)}\n${!x.dif?"Cuadró ✔":x.dif<0?"Faltaron "+clp(-x.dif):"Sobraron "+clp(x.dif)}\nCerró: ${x.cby}`}
+function cierreTxt(x){const y=x.pay||{},v=(y.efe||0)+(y.tar||0)+(y.tra||0)+(y.fia||0);return `Cierre de caja ${when(x.cts)}\nVendido: ${clp(v)} (${pl(x.n||0,"venta")})\nEfectivo ${clp(y.efe||0)} · Tarjeta ${clp(y.tar||0)} · Transferencia ${clp(y.tra||0)} · Fiado ${clp(y.fia||0)}\nDebía haber ${clp(x.exp)} · Se contó ${clp(x.cnt)}\nSe llevan en efectivo: ${clp((x.cnt||0)-(x.left||0))}\nQueda en el local: ${clp(x.left||0)}\n${!x.dif?"Cuadró ✔":x.dif<0?"Faltaron "+clp(-x.dif):"Sobraron "+clp(x.dif)}\nCerró: ${x.cby}`}
 
 /* ===== Panel del dueño ===== */
 function agg(ds){const r={t:0,n:0,c:0,tc:0,u:0,out:0,w:0,sv:0,pay:{},h:{},prods:{},who:{}};
