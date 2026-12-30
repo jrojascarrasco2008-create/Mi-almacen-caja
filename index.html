@@ -204,7 +204,7 @@ requestAnimationFrame(function(){requestAnimationFrame(function(){if(!fin)spTo(4
 <div id="toast" class="hide" role="status"></div>
 <div id="gate"><h1 id="gt">🏪 Mi Almacén</h1><p id="gm" class="mut">Cargando…</p><div id="gb"></div></div>
 <script>
-const VER="micaja-v24";
+const VER="micaja-v25";
 "use strict";
 /* ===== Base ===== */
 const $=i=>document.getElementById(i);
@@ -856,7 +856,7 @@ Object.assign(ACT,{
   ldOk:d=>{const x=findLot(d.id),v=parseExp($("ld").value);if(!x||!v){$("ld").focus();return}const o={exp:x.l.exp,aviso:x.l.aviso||2};commit([{c:"items",id:String(x.l.id),d:{exp:v,aviso:avDias(Math.max(0,diff(v)))}}]);commit([mv("stock",{why:x.p.name+": fecha de "+dig(o.exp)+" a "+dig(v)})]);closeSh();dirty();toast("Fecha corregida",()=>{commit([{c:"items",id:String(x.l.id),d:o}]);dirty()})}
 });
 /* ===== Ajustes, equipo, ayuda, privacidad y listas ===== */
-const RESPONSABLE="José, creador de Mi Almacén",PRIV="4";
+const RESPONSABLE="José, creador de Mi Almacén",PRIV="5";
 const waSup=t=>window.open("https://wa.me/"+SOPORTE+"?text="+encodeURIComponent(t),"_blank");
 const fdate=ms=>{const d=new Date(ms);return p2(d.getDate())+"/"+p2(d.getMonth()+1)+"/"+d.getFullYear()};
 const code8=s=>s.slice(0,4)+"-"+s.slice(4);
@@ -878,6 +878,7 @@ function drawCfg(){const box=$("cfg");if(ME.own&&!ME.owner){pinBox(box,"Entrar a
 const PRIVT=`<h2>📄 Privacidad y condiciones</h2><p class="mut">Responsable: <b>${RESPONSABLE}</b>. Contacto: WhatsApp +${SOPORTE}.</p>
 <p><b>Qué guardamos</b><br>Del dueño: nombre y correo. De los empleados: su nombre. Del almacén: productos, precios, costos, vencimientos, ventas, formas de pago, cierres y quién hizo cada cosa. De los fiados: el nombre que escribas y lo que deben. De clientes frecuentes, si lo activas: nombre o apodo y teléfono si lo dan. <b>No guardamos</b> números de tarjeta ni claves del banco, y la cámara no guarda fotos, solo lee el código.</p>
 <p><b>Para qué y quién los ve</b><br>Solo para que la app funcione: sincronizar los celulares, avisar vencimientos y cuadrar la caja. No vendemos tus datos ni los usamos para publicidad. Los ven el dueño y los empleados que él aprueba; la ganancia y los costos, solo el dueño. Nosotros solo para dar soporte o respaldo. Se guardan en Google (Firebase), fuera de Chile, mientras exista tu almacén. Si lo eliminas, se borra todo; los respaldos se borran a los 90 días.</p>
+<p><b>Maquinita de Mercado Pago (solo si el dueño la conecta)</b><br>La app manda el monto a la máquina y revisa si se pagó. Para eso guardamos cifrado el permiso que da Mercado Pago, y cada cobro hecho desde la app (monto, hora, quién cobró y si se pagó) por 90 días. Mercado Pago muestra un permiso más amplio, que incluye ver movimientos y hacer devoluciones: la app no hace ninguna de las dos. No vemos la tarjeta del cliente. Se guarda en Cloudflare, fuera de Chile. Al desconectar borramos el permiso, y también puedes quitarlo tú en Mercado Pago.</p>
 <p><b>Fiados y clientes</b><br>Pregunta antes de anotar a alguien. Solo nombre o apodo, sin RUT ni dirección.</p>
 <p><b>Tus derechos</b><br>Puedes pedir ver, corregir, llevarte o eliminar tus datos por el contacto de arriba. El dueño elimina el almacén en Ajustes; un empleado puede salir, pero lo que hizo queda en el historial.</p>
 <p><b>Condiciones del servicio</b><br>Se necesita un plan activo; si vence, la app se bloquea pero tus datos no se borran. Como todo software, la app puede tener fallos, errores o cortes de servicio, y seguimos corrigiéndolos; por eso sigue revisando tus productos y tu caja. Un problema puntual no da derecho a cancelar el plan ni a que se devuelva el mes ya pagado; pero si hay una falla grave y prolongada, te compensamos con más días o la devolución que corresponda. La app no emite boletas: debes entregarlas como siempre.</p>`;
@@ -1150,7 +1151,7 @@ Object.assign(ACT,{
     try{const L=(await mpApi("maquinas")).maquinas;if($("mpl"))$("mpl").innerHTML=L.length?L.map(m=>`<button class="li" data-do="mpUsa" data-id="${esc(m.id)}"><div><b>${esc(m.nom)}</b>${m.caja?"":`<div class="mut">Sin caja asignada</div>`}</div><span class="tag ${m.actual?"":"a"}">${m.actual?"En uso":"Elegir"}</span></button>`).join("")+`<p class="red" id="mpe"></p>`:`<p>No encontré máquinas en esa cuenta. Revisa que la Point Smart 2 tenga abierta <b>la misma cuenta</b> que conectaste.</p>`}catch(e){if($("mpl"))$("mpl").innerHTML=`<p class="red">${mpErr(e)}</p>`}},
   mpUsa:async d=>{const m=$("mpe");if(m)m.textContent="Vinculando…";try{await mpApi("usar",{maq:d.id});await mpSync(1);sheet(`<div class="huge grn">✔ Vinculada</div><p><b>Apaga y prende la maquinita una vez</b> para que tome el cambio.</p><p class="mut">Después haz una venta chica con tarjeta para probar, y revisa que salga la boleta como siempre.</p><button class="w" data-ok data-do="x">Entendido</button>`)}catch(e){if($("mpe"))$("mpe").textContent=mpErr(e)}},
   mpOff:()=>sheet(`<h2>¿Desconectar la maquinita?</h2><p>Vuelves a escribir el monto a mano en la máquina. Tus ventas anotadas no cambian.</p><button class="w" data-do="x">No, dejarla</button><button class="lnk w red" data-do="mpOff2">Sí, desconectar</button>`),
-  mpOff2:async()=>{try{const r=await mpApi("desconectar");MPK={on:1};await mpSync(1);sheet(`<h2>Desconectada</h2><p>${r.libre?"Apaga y prende la maquinita una vez para cobrar a mano.":"No pude soltar la máquina. En ella entra a Más → Modo vinculación y desactívalo."}</p><button class="w" data-ok data-do="x">Listo</button>`)}catch(e){toast(mpErr(e))}}
+  mpOff2:async()=>{try{const r=await mpApi("desconectar");MPK={on:1};await mpSync(1);sheet(`<h2>Desconectada</h2><p>${r.libre?"Apaga y prende la maquinita una vez para cobrar a mano.":"No pude soltar la máquina. En ella entra a Más → Modo vinculación y desactívalo."}</p><p>Ya borramos el permiso que teníamos guardado.</p><p class="mut">Si quieres cortarlo del todo, entra a Mercado Pago, busca en Seguridad las aplicaciones conectadas y quita “Mi Almacen”.</p><button class="w" data-ok data-do="x">Listo</button>`)}catch(e){toast(mpErr(e))}}
 });
 document.addEventListener("visibilitychange",()=>{if(!document.hidden){mpSync(mpEsp);if(MPC&&!MPC.duda)mpTic()}});setInterval(()=>mpSync(),3e5);
 /* ===== Demostración (sin Firebase) ===== */
