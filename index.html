@@ -89,6 +89,7 @@ dialog::backdrop{background:rgba(0,0,0,.55)}
 .cnt{display:grid;grid-template-columns:86px 1fr 96px;gap:6px 10px;align-items:center;margin-top:8px}.cnt input{padding:9px;text-align:center}.cnt span:nth-child(3n){text-align:right}
 .sum{display:grid;grid-template-columns:1fr auto;gap:6px 0}.sum>:nth-child(even){text-align:right;padding-left:12px}.sum .tt{border-top:1px solid var(--br);padding-top:8px;font-weight:700}
 /* panel */
+.stk{margin-top:8px;padding:8px 12px;border-radius:12px;border:1px solid currentColor;color:var(--amb,#8a5a00);font-size:15px;line-height:1.3}
 .kpi{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:10px}@media(max-width:345px){body.big .kpi{grid-template-columns:minmax(0,1fr)}}
 .kpi .card{margin:0;padding:12px 14px}
 .kpi .v{font-size:25px;font-weight:700;letter-spacing:-.01em;line-height:1.2}
@@ -203,7 +204,7 @@ requestAnimationFrame(function(){requestAnimationFrame(function(){if(!fin)spTo(4
 <div id="toast" class="hide" role="status"></div>
 <div id="gate"><h1 id="gt">🏪 Mi Almacén</h1><p id="gm" class="mut">Cargando…</p><div id="gb"></div></div>
 <script>
-const VER="micaja-v23";
+const VER="micaja-v24";
 "use strict";
 /* ===== Base ===== */
 const $=i=>document.getElementById(i);
@@ -264,7 +265,7 @@ function build(){
   m.forEach(p=>{let a=p.pts,b=p.pts;
     p.lots.forEach(l=>{if(l.price>0&&(+l.id>a||!p.price)){p.price=l.price;a=Math.max(a,+l.id)}if(l.cost>0&&(+l.id>b||!p.cost)){p.cost=l.cost;b=Math.max(b,+l.id)}});
     p.good=p.lots.filter(l=>diff(l.exp)>=0);p.dead=p.lots.filter(l=>diff(l.exp)<0);
-    p.lq=p.good.reduce((s,l)=>s+l.qty,0);p.track=p.base!==null||p.lots.length>0;p.stock=p.lq+(p.base||0);p.nx=p.good[0]||null;p.s=norm(p.name)});
+    p.lq=p.good.reduce((s,l)=>s+l.qty,0);/* Recibido alguna vez = contado: si se vende todo queda en 0, no "sin contar" */p.track=p.base!==null||p.lots.length>0||p.nv===false||p.life>0;p.stock=p.lq+(p.base||0);p.nx=p.good[0]||null;p.s=norm(p.name)});
   P=[...m.values()].sort((a,b)=>a.s<b.s?-1:1);PK=m;PC=codes;
   const v=velocity();P.forEach(p=>{p.vel=v[p.k]||0;p.low=p.track&&((p.min>0&&p.stock<=p.min)||(p.min===0&&p.vel>0&&p.stock/p.vel<=3))});
 }
@@ -295,12 +296,12 @@ function saleOps(lines,pay,cli,T,ts,wo){
   const L=[],prods={},lots=[],prod=[];let t=0,c=0,tc=0,u=0,sv=0;
   for(const l of lines){const r=lineCalc(l),p=r.p;let cost=null;
     if(r.al){cost=0;for(const x of r.al.a){const k=x.l.cost||p.cost;if(!k){cost=null;break}cost+=k*x.q}if(cost!==null&&r.al.rest){if(p.cost)cost+=p.cost*r.al.rest;else cost=null}if(cost!==null)cost=Math.round(cost)}
-    const n=p?p.name:l.n,g=p?p.cat:l.g,b=r.al&&p.base!==null?r.al.rest:0;
+    const n=p?p.name:l.n,g=p?p.cat:l.g,b=r.al&&p.track?r.al.rest:0,sinFicha=r.al&&p.lots.length&&!DB.products[l.k];
     L.push({k:l.k,n,g,q:l.q,t:r.t,c:cost,a:r.al?r.al.a.map(x=>({i:String(x.l.id),q:x.q})):[],b});
     t+=r.t;u+=l.q;if(cost!==null){c+=cost;tc+=r.t}
     const e=prods[l.k]||(prods[l.k]={n,g,q:0,t:0,c:0,tc:0});e.q+=l.q;e.t+=r.t;if(cost!==null){e.c+=cost;e.tc+=r.t}
     if(r.al)r.al.a.forEach(x=>{lots.push(...lotOps(x.l,x.q));if(x.l.offer||diff(x.l.exp)<=(x.l.aviso||2))sv+=Math.round((x.l.cost||p.cost||0)*x.q)});
-    if(b)prod.push({c:"products",id:l.k,d:{base:INC(-b)}})}
+    if(sinFicha)prod.push({c:"products",id:l.k,d:Object.assign(prodDoc(p),{nv:false,price:p.price,cost:p.cost,pts:0},b?{base:INC(-b)}:{})});else if(b)prod.push({c:"products",id:l.k,d:{base:INC(-b)}})}
   const tot=pay==="efe"?cash(t):t;
   for(const k in prods){const e=prods[k];prods[k]={n:e.n,g:e.g,q:INC(e.q),t:INC(e.t),c:INC(e.c),tc:INC(e.tc)}}
   const w=wo||seller(),by=wo?null:buyerOps(tot,ts,day),mp={};for(const k in prods)mp[k]={n:prods[k].n,g:prods[k].g,q:prods[k].q,t:prods[k].t};
@@ -360,7 +361,7 @@ function drawVen(){
   const act=document.activeElement,keep=act&&act.dataset&&act.dataset.in==="qty"?act.dataset.i:null;
   box.innerHTML=sellChip()+cart.map((l,i)=>{const r=lineCalc(l),p=r.p,U=l.up||(p?p.price:0);let n="";
     if(p&&p.dead.length&&p.lq===0&&!(p.base>0)&&!l.okv)n+=`<div class="card bad" style="margin:8px 0 0;padding:10px 12px"><b>🚫 ¡Ojo! Está vencido</b> desde el ${fmt(p.dead[0].exp)}. No lo vendas.<div class="row" style="margin-top:8px"><button data-do="rm" data-i="${i}" style="min-height:44px">Quitarlo</button><button class="sec" data-do="okv" data-i="${i}" style="min-height:44px">La fecha está mal</button></div></div>`;
-    else if(p&&p.track&&l.q>p.stock)n+=`<div class="amb" style="font-size:14px;margin-top:4px">Según la app ${p.stock>0?"quedan solo "+fq(p.stock):"no queda stock"}. Puedes vender igual.</div>`;
+    else if(p&&p.track&&l.q>p.stock)n+=`<div class="stk" role="status"><b>⚠️ ${p.stock>0?"Quedan solo "+fq(p.stock):"No queda stock"}</b> según la app. Si lo tienes a mano, véndelo igual.</div>`;
     if(r.off>0)n+=`<div class="grn" style="font-size:14px;margin-top:4px">🏷️ Oferta aplicada: −${clp(r.off)}</div>`;
     return `<div class="ln"><div class="a"><b>${esc(p?p.name:l.n)}</b><b class="num">${clp(r.t)}</b></div><div class="b"><button class="p num" data-do="lp" data-i="${i}" aria-label="Cambiar precio">${clp(U)} c/u</button><div class="stp"><button data-do="dec" data-i="${i}" aria-label="${l.q>1?"Uno menos":"Quitar"}">${l.q>1?"−":"🗑"}</button><input class="num" inputmode="decimal" value="${fq(l.q)}" data-in="qty" data-i="${i}" aria-label="Cantidad"><button data-do="inc" data-i="${i}" aria-label="Uno más">+</button></div></div>${n}</div>`}).join("")
     +buyBox()+`<button class="lnk" data-do="clr">Vaciar venta</button>`;
