@@ -7,6 +7,9 @@
 <link rel="manifest" href="manifest.json">
 <meta name="theme-color" content="#17603c">
 <link rel="icon" href="icon-192.png">
+<link rel="modulepreload" crossorigin href="https://www.gstatic.com/firebasejs/13.2.0/firebase-app.js">
+<link rel="modulepreload" crossorigin href="https://www.gstatic.com/firebasejs/13.2.0/firebase-auth.js">
+<link rel="modulepreload" crossorigin href="https://www.gstatic.com/firebasejs/13.2.0/firebase-firestore.js">
 <style>
 :root{--bg:#f6f5f0;--card:#fff;--tx:#1d1d1b;--mut:#66655e;--br:#e2e0d6;--ac:#1f7a4d;--acx:#fff;--wash:#e7f2ec;--red:#b93426;--amb:#8f5c10;--ambw:#fbf0dc;--redw:#fbe9e6;--grn:#1f7a4d}
 @media (prefers-color-scheme:dark){:root{--bg:#161614;--card:#222220;--tx:#f0efe8;--mut:#a9a79f;--br:#3a3934;--ac:#4cc38a;--acx:#0d1a12;--wash:#1d3328;--red:#ff8a7b;--amb:#f0b44c;--ambw:#352a14;--redw:#3a201c;--grn:#4cc38a}}
@@ -140,11 +143,31 @@ summary{cursor:pointer;padding:8px 0;color:var(--mut);font-size:15px}
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:up .16s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
 #lines .b button.p{min-height:44px}
 .lleva{margin-top:14px}.lleva div{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 10px;padding:6px 0}.lleva div+div{border-top:1px solid var(--br)}.lleva b{font-size:24px}
+#carga{position:fixed;inset:0;z-index:30;background:#17603c;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:24px;text-align:center}
+#carga b{font-size:28px;letter-spacing:-.01em;margin-top:18px}#carga p{margin:0;font-size:16px;opacity:.85;min-height:24px}
+#carga .lg{position:relative;width:min(56vw,230px);aspect-ratio:372/286;overflow:hidden}#carga .lg>svg{position:absolute;inset:0;width:100%;height:100%}
+#carga .cv{position:absolute;left:0;top:0;width:200%;height:108%;will-change:transform}#carga .cv svg{display:block;width:100%;height:100%}
+#carga .ol{opacity:.38}#carga .co{transform:scale(0);transform-origin:79% 25.2%}
+#cargab{display:flex;flex-direction:column;gap:8px;min-height:110px;margin-top:10px}#cargab button{background:#fff;color:#17603c}#cargab button+button{background:transparent;color:#fff;border:1px solid rgba(255,255,255,.6)}
+#carga.ok{opacity:0;transition:opacity .2s .34s}#carga.no{opacity:0;transition:opacity .2s}#carga.ok .ol{opacity:0;transition:opacity .2s .1s}
+@media(prefers-reduced-motion:no-preference){#carga .cv svg{animation:ola 2.4s linear infinite}@keyframes ola{to{transform:translateX(-50%)}}#carga.ok .co{transform:scale(1);transition:transform .3s .06s cubic-bezier(.3,1.6,.5,1)}}
+@media(prefers-reduced-motion:reduce){#carga .co{transform:none}}
+#nv button{width:100%;margin-bottom:10px}
 </style>
 </head>
 <body>
+<div id="carga" role="status"><div class="lg"><svg viewBox="70 100 372 286" aria-hidden="true"><path fill="#fff4dc" d="M102 200h308v166a10 10 0 0 1-10 10H112a10 10 0 0 1-10-10z"/><path fill="#e3cf9f" d="M102 334h308v32a10 10 0 0 1-10 10H112a10 10 0 0 1-10-10z"/><rect x="126" y="266" width="260" height="52" rx="8" fill="#9fd9b8"/><rect x="201" y="279" width="110" height="61" rx="10" fill="#17603c"/><rect x="219" y="292" width="75" height="22" rx="5" fill="#fff4dc"/><path fill="#fff" d="M102 129h38.5L124 217a22 22 0 0 1-44 0zM179 129h38.5L212 217a22 22 0 0 1-44 0zM256 129h38.5L300 217a22 22 0 0 1-44 0zM333 129h38.5L388 217a22 22 0 0 1-44 0z"/><path fill="#2fa564" d="M140.5 129h38.5L168 217a22 22 0 0 1-44 0zM217.5 129h38.5L256 217a22 22 0 0 1-44 0zM294.5 129h38.5L344 217a22 22 0 0 1-44 0zM371.5 129h38.5L432 217a22 22 0 0 1-44 0z"/></svg><div class="cv"><svg viewBox="0 0 800 330" preserveAspectRatio="none" aria-hidden="true"><path fill="#17603c" d="M0 0H800V315Q750 330 700 315T600 315T500 315T400 315T300 315T200 315T100 315T0 315z"/></svg></div><svg class="ol" viewBox="70 100 372 286" aria-hidden="true" fill="none" stroke="#fff" stroke-width="3" stroke-linejoin="round"><path d="M102 129h38.5L124 217a22 22 0 0 1-44 0zM179 129h38.5L212 217a22 22 0 0 1-44 0zM256 129h38.5L300 217a22 22 0 0 1-44 0zM333 129h38.5L388 217a22 22 0 0 1-44 0zM140.5 129h38.5L168 217a22 22 0 0 1-44 0zM217.5 129h38.5L256 217a22 22 0 0 1-44 0zM294.5 129h38.5L344 217a22 22 0 0 1-44 0zM371.5 129h38.5L432 217a22 22 0 0 1-44 0zM102 232v134a10 10 0 0 0 10 10h288a10 10 0 0 0 10-10V232"/><rect x="126" y="266" width="260" height="52" rx="8"/></svg><svg class="co" viewBox="70 100 372 286" aria-hidden="true"><circle cx="364" cy="172" r="62" fill="#fff"/><circle cx="364" cy="172" r="51" fill="#f2b632"/><path d="M382 157c0-9-8-14-18-14s-18 5-18 14 8 13 18 15 18 6 18 15-8 14-18 14-18-5-18-14M364 133v78" fill="none" stroke="#17603c" stroke-width="10" stroke-linecap="round"/></svg></div><b>Mi Almacén</b><p id="cargam">Abriendo…</p><div id="cargab"></div></div>
+<script>
+/* Pantalla de carga: se llena según lo que ya cargó. Va aparte para que funcione aunque lo demás se demore. */
+(function(){var $=function(i){return document.getElementById(i)},s=$("carga"),c=s.querySelector(".cv"),fin=0;
+window.spTo=function(p,t){if(fin)return;c.style.transition="transform "+t+"s cubic-bezier(.2,.7,.3,1)";c.style.transform="translateY(-"+p+"%)"};
+var a=setTimeout(function(){$("cargam").textContent="El internet está lento. Ya casi…"},6000),
+b=setTimeout(function(){$("cargab").innerHTML='<button onclick="location.reload()">Reintentar</button><button data-do="demo">🎬 Ver una demostración</button>'},12000);
+window.spEnd=function(mal){if(fin)return;clearTimeout(a);clearTimeout(b);if(!mal)spTo(100,.3);fin=1;s.className=mal?"no":"ok";setTimeout(function(){s.remove()},mal?200:560)};
+requestAnimationFrame(function(){requestAnimationFrame(function(){if(!fin)spTo(45,5)})})})();
+</script>
 <header id="hd"><button class="lnk" data-do="home" id="hb">← Inicio</button><h1 id="ht"></h1><span id="net"></span></header>
-<div id="alertas" aria-live="polite"></div>
+<div id="nv"></div><div id="alertas" aria-live="polite"></div>
 
 <section id="v-home"></section>
 <section id="v-ven" class="hide">
@@ -177,6 +200,7 @@ summary{cursor:pointer;padding:8px 0;color:var(--mut);font-size:15px}
 <div id="toast" class="hide" role="status"></div>
 <div id="gate"><h1 id="gt">🏪 Mi Almacén</h1><p id="gm" class="mut">Cargando…</p><div id="gb"></div></div>
 <script>
+const VER="micaja-v19";
 "use strict";
 /* ===== Base ===== */
 const $=i=>document.getElementById(i);
@@ -1099,7 +1123,7 @@ function startDemo(){
     ME.uid=R()<.6?"u1":"u2";ME.name=names[ME.uid];buyer="";const r=R(),pay=r<.46?"efe":r<.84?"tar":r<.95?"tra":"fia",o=saleOps(L,pay,pay==="fia"?DB.clients["c"+(i%3)]:null,DB.turns.t0,Math.round(op+(i+.5+R()*.4)*(now-op)/nS),{k:ME.uid,n:ME.name});o.main.concat(o.lots).forEach(x=>merge(DB[x.c][x.id]||(DB[x.c][x.id]={}),JSON.parse(JSON.stringify(x.d))));build()}
   // las ventas de hoy se anotan en el día de hoy aunque sea de madrugada
   ME.uid="u1";ME.name="Rosa";demoBack.commit([{c:"turns",id:"t0",d:{out:INC(28000)}},{c:"days",id:iso(new Date()),d:{day:iso(new Date()),out:INC(28000)}},{c:"moves",id:"x1",d:{id:"x1",ts:now-3.1*36e5,ty:"out",who:"Rosa",amt:28000,why:"Pago a proveedor: camión de las bebidas"}},{c:"moves",id:"x2",d:{id:"x2",ts:now-1.4*36e5,ty:"price",who:"Matías",why:"Papas fritas 200 g: de $2.190 a $2.290"}},{c:"moves",id:"x3",d:{id:"x3",ts:now-2.2*36e5,ty:"stock",who:"Matías",why:"Cerveza lata 470 cc: llegaron 24 (de 20 a 44)"}}]);
-  build();$("gate").classList.add("hide");setView("home")}
+  build();$("gate").classList.add("hide");setView("home");spEnd()}
 
 function demoMonths(){const f={ver:{con:3.2,beb:1.7,alc:1.5,ver:1.3,aba:.8},oto:{con:.7,aba:1.1,lac:1.05},inv:{con:.25,beb:.7,aba:1.6,pan:1.25,alc:.8,sna:1.1},pri:{con:1.1,beb:1.15,alc:1.35,sna:1.15}},out=[],n=new Date();for(let i=23;i>=0;i--){const d=new Date(n.getFullYear(),n.getMonth()-i,15,12),s=seaOf(d.getMonth()+1),m={mes:iso(d).slice(0,7),prods:{}};P.forEach((p,j)=>{const hot=s==="inv"&&/^te |sopa|cafe/.test(p.s)?2.4:1,q=Math.round((p.vel||1)*30*(f[s][p.cat]||1)*hot*(.85+((i*7+j*13)%30)/100));if(q)m.prods[p.k]={n:p.name,g:p.cat,q,t:q*p.price}});out.push(m)}return out}
 
@@ -1108,7 +1132,7 @@ const FBV="https://www.gstatic.com/firebasejs/13.2.0/";
 const FBC={apiKey:"AIzaSyCtAqzIu0mB-qKYlNn1sPNxnzfA4H2uk0k",authDomain:"mi-almacen-f2231.firebaseapp.com",projectId:"mi-almacen-f2231",storageBucket:"mi-almacen-f2231.firebasestorage.app",messagingSenderId:"789021754483",appId:"1:789021754483:web:87155a8a1d562f21205606"};
 let A=null,F=null,auth=null,db=null,subs=[];
 const DEMOB=`<button class="sec w" data-do="demo" style="margin-top:10px">🎬 Ver una demostración</button>`;
-function gate(t,m,b){camStop();if(sh.open)closeSh();$("gate").classList.remove("hide");$("gt").textContent=t;$("gm").innerHTML=m;$("gb").innerHTML=b||"";$("gate").scrollTop=0}
+function gate(t,m,b){spEnd();camStop();if(sh.open)closeSh();$("gate").classList.remove("hide");$("gt").textContent=t;$("gm").innerHTML=m;$("gb").innerHTML=b||"";$("gate").scrollTop=0}
 const T0="🏪 Mi Almacén",le=t=>{const e=$("le");if(e)e.textContent=t},accOk=()=>{if($("gacc").checked){ls("almacen-acc","1");ls("caja-priv",PRIV);return true}le("Marca que aceptas la privacidad para seguir.");return false};
 function gateMain(m){gate(T0,m||"Vende, cuadra la caja y no pierdas plata por vencimientos.",`<label style="display:flex;gap:10px;align-items:flex-start;color:var(--tx);margin:4px 0 12px"><input type="checkbox" id="gacc" style="width:24px;height:24px;flex:none" ${ls("caja-priv")===PRIV?"checked":""}><span>Acepto la <button class="lnk" data-do="priv" style="min-height:0;padding:0;text-decoration:underline">privacidad y condiciones</button></span></label><button class="w" data-do="gOwn">👑 Soy el dueño</button><button class="sec w" data-do="gEmp" style="margin-top:8px">👤 Soy empleado</button><p class="red" id="le"></p>${DEMOB}`)}
 function gateOwn(nw){gate(nw?"Crear mi almacén":"Entrar como dueño",nw?"Con tu correo podrás recuperar todo si cambias de celular.":"Con tu correo y tu clave.",`${nw?`<input id="ln" autocomplete="name" placeholder="Tu nombre" aria-label="Nombre" style="margin-bottom:8px">`:""}<input id="lm" type="email" inputmode="email" autocapitalize="none" autocomplete="email" placeholder="Tu correo" aria-label="Correo"><input id="lp" type="password" autocomplete="${nw?"new":"current"}-password" placeholder="${nw?"Inventa una clave (mínimo 6)":"Tu clave"}" aria-label="Clave" autocapitalize="none" style="margin:8px 0 0"><button class="lnk" id="sp" data-do="seeP" style="margin-bottom:6px">Ver clave</button><button class="w" data-do="${nw?"create":"login"}">${nw?"Crear mi almacén":"Entrar"}</button><p class="red" id="le"></p>${nw?`<button class="sec w" data-do="gOwnIn">Ya tengo cuenta</button>`:`<button class="sec w" data-do="gNew">Crear una cuenta nueva</button><button class="lnk w" data-do="forgot">Olvidé mi clave</button>`}<button class="lnk w" data-do="gBack">← Volver</button>`);$("lp").onkeydown=e=>{if(e.key==="Enter")ACT[nw?"create":"login"]()}}
@@ -1173,11 +1197,12 @@ function stopSubs(){subs.forEach(u=>u());subs=[]}
 function forget(){["almacen-sid","almacen-paid","almacen-pend","almacen-created","almacen-owner","almacen-push","caja-tok","caja-venta","caja-fail"].forEach(k=>ls(k,null));const s=lj("almacen-v1");if(s){s.items=[];s.sold=0;s.waste=0;s.pin="";ls("almacen-v1",JSON.stringify(s))}for(const k in DB)DB[k]={};cart=[];recL=[];ME.sid="";ME.members={};ME.reqs=[];view="home";build()}
 let fapp=null,retry=false;
 async function startFb(){
-  gate("🏪 Mi Almacén","Cargando…","");const slow=setTimeout(()=>{$("gb").innerHTML=DEMOB},6000);
-  try{const im=Promise.all([import(FBV+"firebase-app.js"),import(FBV+"firebase-auth.js"),import(FBV+"firebase-firestore.js")]),[a,u,f]=await Promise.race([im,new Promise((_,j)=>setTimeout(()=>j(0),20000))]);
-    const app=fapp=a.initializeApp(FBC);A=u;F=f;auth=u.getAuth(app);db=f.initializeFirestore(app,{localCache:f.persistentLocalCache({tabManager:f.persistentMultipleTabManager()})});auth.languageCode="es";await auth.authStateReady()}
-  catch(e){clearTimeout(slow);gate("Sin conexión","No pude conectar. Revisa tu internet y toca reintentar.",`<button class="w" data-do="reload">Reintentar</button>${DEMOB}`);return}
-  clearTimeout(slow);if(ls("almacen-pend")&&auth.currentUser&&!ls("almacen-sid")){watchPend();return}if(!auth.currentUser||!ls("almacen-sid")){gateMain(ls("almacen-sid")?"Se cerró tu sesión. Entra de nuevo para seguir.":"");return}enter()}
+    try{const im=Promise.all([import(FBV+"firebase-app.js"),import(FBV+"firebase-auth.js"),import(FBV+"firebase-firestore.js")]),[a,u,f]=await Promise.race([im,new Promise((_,j)=>setTimeout(()=>j(0),20000))]);
+    const app=fapp=a.initializeApp(FBC);A=u;F=f;spTo(70,.6);
+    /* initializeAuth y no getAuth: getAuth en celulares espera una pieza de "entrar con Google" que aquí no se usa. Mismo orden de guardado, la sesión se mantiene. */
+    auth=u.initializeAuth(app,{persistence:[u.indexedDBLocalPersistence,u.browserLocalPersistence,u.browserSessionPersistence]});db=f.initializeFirestore(app,{localCache:f.persistentLocalCache({tabManager:f.persistentMultipleTabManager()})});auth.languageCode="es";await auth.authStateReady();spTo(88,.6)}
+  catch(e){spEnd(1);gate("Sin conexión","No pude conectar. Revisa tu internet y toca reintentar.",`<button class="w" data-do="reload">Reintentar</button>${DEMOB}`);return}
+  if(ls("almacen-pend")&&auth.currentUser&&!ls("almacen-sid")){watchPend();return}if(!auth.currentUser||!ls("almacen-sid")){gateMain(ls("almacen-sid")?"Se cerró tu sesión. Entra de nuevo para seguir.":"");return}enter()}
 function enter(){
   stopSubs();ME.sid=ls("almacen-sid");ME.uid=auth.currentUser.uid;ME.demo=false;BACK=fbBack;cfgS=lj("almacen-v1")||{};ME.pin=cfgS.pin||"";document.body.classList.toggle("big",!!cfgS.big);
   let first=true,ur=false;
@@ -1188,14 +1213,15 @@ function enter(){
     const pu=ME.paid=x.paidUntil&&x.paidUntil.toMillis?x.paidUntil.toMillis():0,cr=x.createdAt&&x.createdAt.toMillis?x.createdAt.toMillis():0;
     if(pu<Date.now()){const nw=!cr||pu<=cr+12e4;gate(nw?"✅ Tu almacén está creado":"⏰ Tu plan venció",nw?"Falta activar el plan. Escríbenos y lo activamos.":"Venció el "+fdate(pu)+". Tus datos siguen guardados.",`<a class="btn w" target="_blank" href="https://wa.me/${SOPORTE}?text=${encodeURIComponent("Hola, quiero activar mi plan de Mi Almacén. Código: "+ME.sid)}">💬 Activar por WhatsApp</a><button class="sec w" data-do="reload" style="margin-top:8px">Ya lo activaron: entrar</button><button class="lnk w" data-do="out">Salir</button>`);first=true;return}
     if(ME.own&&!ur){ur=true;subs.push(F.onSnapshot(F.collection(db,"stores",ME.sid,"requests"),s=>{ME.reqs=[];s.forEach(q=>{const r=q.data();if(r.status==="pending")ME.reqs.push({id:q.id,name:r.name})});dirty()},()=>{}))}
-    if(first){first=false;$("gate").classList.add("hide");cart=lj("caja-venta")||[];MO=null;build();setView(view);autoPush();if(ls("caja-priv")!==PRIV)sheet(PRIVT+`<button class="w" data-ok data-do="privOk" style="margin-top:10px">Leí y acepto</button>`,()=>{if(ls("caja-priv")!==PRIV)gateMain("Para usar la app hay que aceptar la privacidad.");else if(!ls("caja-letra"))setTimeout(askSize,60)});else if(!ls("caja-letra"))askSize()}else dirty()},
+    if(first){first=false;$("gate").classList.add("hide");cart=lj("caja-venta")||[];MO=null;build();setView(view);spEnd();autoPush();if(ls("caja-priv")!==PRIV)sheet(PRIVT+`<button class="w" data-ok data-do="privOk" style="margin-top:10px">Leí y acepto</button>`,()=>{if(ls("caja-priv")!==PRIV)gateMain("Para usar la app hay que aceptar la privacidad.");else if(!ls("caja-letra"))setTimeout(askSize,60)});else if(!ls("caja-letra"))askSize()}else dirty()},
     e=>{if(e&&e.code==="permission-denied"){if(!retry){retry=true;auth.currentUser.getIdToken(true).catch(()=>{}).then(()=>setTimeout(enter,1500));return}stopSubs();gateMain(ls("almacen-owner")?"Se cerró tu sesión. Entra con tu correo y clave.":"Ya no tienes acceso a este almacén.")}}));
   const col=c=>F.collection(db,"stores",ME.sid,c),S=(c,q)=>subs.push(F.onSnapshot(q,s=>{const o={};s.forEach(d=>{o[d.id]=d.data()});DB[c]=o;if(BACK.norules&&c!=="items")BACK.norules=false;dirty()},e=>{if(e&&e.code==="permission-denied"&&c!=="items"){BACK.norules=true;dirty()}console.warn("caja",c,e&&e.code)}));
   S("items",F.query(col("items"),F.where("st","==","active")));S("products",col("products"));S("clients",col("clients"));
   S("days",F.query(col("days"),F.where("day",">=",iso(day0(-61)))));S("turns",F.query(col("turns"),F.orderBy("ots","desc"),F.limit(20)));
   S("moves",F.query(col("moves"),F.orderBy("ts","desc"),F.limit(60)));S("sales",F.query(col("sales"),F.orderBy("ts","desc"),F.limit(60)))}
 
-if("serviceWorker" in navigator&&location.protocol==="https:")navigator.serviceWorker.register("sw.js").catch(()=>{});
+/* La app abre con la copia guardada; si se bajó una más nueva, ofrece usarla. La venta a medias no se pierde. */
+if("serviceWorker" in navigator&&(location.protocol==="https:"||location.hash==="#swtest")){navigator.serviceWorker.addEventListener("message",e=>{if(e.data&&e.data.ver&&e.data.ver!==VER)$("nv").innerHTML=`<button class="sec" data-do="reload">🔄 Hay una versión nueva. Toca para usarla</button>`});navigator.serviceWorker.register("sw.js").catch(()=>{})}
 try{if(navigator.storage&&navigator.storage.persist)navigator.storage.persist()}catch(e){}
 ACT.privOk=()=>{ls("caja-priv",PRIV);ls("almacen-acc","1");closeSh()};
 setInterval(()=>{if(ME.paid&&!ME.demo&&ME.sid&&ME.paid<Date.now()&&$("gate").classList.contains("hide"))enter()},6e4);
