@@ -1001,7 +1001,8 @@ function qfSheet(){
   <label for="qfn">Nombre</label><div class="row"><input id="qfn" autocomplete="off" placeholder="Ej: Don Luis" style="flex:2"><button class="sec" data-do="qfMic" data-f="name" aria-label="Dictar nombre" style="flex:none;min-width:58px;font-size:22px">🎤</button></div>
   <label for="qfa" style="margin-top:8px">Monto</label><div class="row"><input id="qfa" inputmode="numeric" autocomplete="off" placeholder="Ej: 5000" style="flex:2"><button class="sec" data-do="qfMic" data-f="amount" aria-label="Dictar monto" style="flex:none;min-width:58px;font-size:22px">🎤</button></div>
   <label for="qft" style="margin-top:8px">Número (opcional)</label><div class="row"><input id="qft" inputmode="tel" autocomplete="off" placeholder="9 1234 5678" style="flex:2"><button class="sec" data-do="qfMic" data-f="tel" aria-label="Dictar número" style="flex:none;min-width:58px;font-size:22px">🎤</button></div>
-  <p class="mut" id="qfe" style="min-height:20px;margin-top:8px"></p>
+  <label style="margin-top:8px">¿De cuándo es?</label><div class="seg" id="qfs"><button data-do="qfOld" data-v="" class="on">De hoy</button><button data-do="qfOld" data-v="1">Deuda antigua</button></div><p class="mut" id="qfh">Cuenta como venta de hoy en la caja.</p>
+  <p id="qfe" style="min-height:20px;margin-top:6px"></p>
   <button class="w" data-do="qfAll">🎤 Dictar todo seguido</button>
   <button class="w" data-ok data-do="qfSave" style="margin-top:8px;min-height:58px">Guardar fiado</button>`);
 }
@@ -1019,7 +1020,8 @@ function qfListen(f,pre,ok,ko){const e=$("qfe");if(!e)return;qfMark(f);e.textCon
   listen((t,alts)=>{qfMark("");const g=qfHeard(f,t,alts);if(g?ok:ko)(g?ok:ko)()},err=>{qfMark("");const x=$("qfe");if(!x)return;if(ko&&err==="no-speech"){ko();return}x.textContent=qfErrTxt(err)})}
 const qfErrTxt=err=>(err==="not-allowed"||err==="service-not-allowed")?"Dale permiso al micrófono en el candado del navegador.":err==="nosupport"?"Tu teléfono no permite dictado. Escríbelo nomás.":err==="no-speech"?"No te escuché. Toca 🎤 y habla de nuevo.":"No pude escuchar. Intenta de nuevo o escribe.";
 Object.assign(ACT,{
-  qfia:()=>{qfSheet.ok=0;qfSheet()},
+  qfia:()=>{qfSheet.ok=0;qfSheet.old=false;qfSheet()},
+  qfOld:d=>{qfSheet.old=!!d.v;document.querySelectorAll("#qfs button").forEach(b=>b.classList.toggle("on",b.dataset.v===d.v));$("qfh").textContent=d.v?"Solo suma a lo que debe. No cuenta como venta de hoy.":"Cuenta como venta de hoy en la caja."},
   qfMic:d=>qfListen(d.f),
   qfAll:()=>{const m=()=>$("qfe")?$("qfe").textContent:"",end=()=>{if($("qfe"))$("qfe").textContent="Listo. Revisa y toca Guardar fiado."},
     tel=()=>qfListen("tel",m(),end,end),amt=()=>qfListen("amount","",tel,()=>qfListen("amount","No te entendí.",tel));
@@ -1028,12 +1030,21 @@ Object.assign(ACT,{
     if(!name){if(e)e.textContent="Falta el nombre.";$("qfn").focus();return;}
     if(!(amt>0)){if(e)e.textContent="Falta el monto.";$("qfa").focus();return;}
     if(amt<100&&qfSheet.ok!==amt){qfSheet.ok=amt;if(e)e.textContent="¿Son "+clp(amt)+"? Si eran "+clp(amt*1000)+", corrígelo. Si está bien, toca Guardar de nuevo.";$("qfa").focus();return;}
-    const c=cls().find(x=>norm(x.name)===norm(name)),id=c?c.id:"c"+rid();
-    const d={debt:INC(amt),ts:Date.now()};if(!c){d.id=id;d.name=name;}if(tel)d.tel=tel;
-    commit([{c:"clients",id,d},mv("fiado",{amt,why:name})]);
-    micStop();closeSh();toast(name+" ahora debe "+clp((c?c.debt||0:0)+amt));dirty();
+    micStop();qfDo({name,amt,tel,old:qfSheet.old});
   }
 });
+
+/* Fiado rápido de hoy = una venta fiada por monto: caja, día, panel y deuda quedan iguales que con un fiado normal */
+let qfBusy=false;
+function qfDo(o){if(qfBusy)return;const T=turn();if(!o.old&&!T){openTurn(()=>qfDo(o));return}
+  qfBusy=true;setTimeout(()=>qfBusy=false,700);
+  const c=cls().find(x=>norm(x.name)===norm(o.name)),id=c?c.id:"c"+rid(),name=c?c.name:o.name,debe=(c?c.debt||0:0)+o.amt;let un;
+  if(o.old){const d={id,name,debt:INC(o.amt),ts:Date.now()};if(o.tel)d.tel=o.tel;commit([{c:"clients",id,d},mv("fiado",{amt:o.amt,why:name+" (deuda antigua)"})]);
+    un=()=>{commit([{c:"clients",id,d:{debt:INC(-o.amt)}},mv("undo",{why:"la deuda antigua de "+name+" por "+clp(o.amt)})]);dirty()}}
+  else{const b0=buyer;if(!DB.clients[id])DB.clients[id]={id,name};buyer=pOn()?id:"";
+    const s=saleOps([{k:"m-rap",m:1,n:"Fiado rápido (por monto)",g:"otr",q:1,up:o.amt}],"fia",{id,name},T,Date.now());buyer=b0;
+    if(o.tel)s.main.push({c:"clients",id,d:{tel:o.tel}});commit(s.main);un=()=>ACT.void({id:s.id})}
+  closeSh();beep(2);build();draw();dirty();toast((o.old?"Deuda antigua: ":"Fiado de hoy: ")+name+" ahora debe "+clp(debe),un)}
 /* ===== Demostración (sin Firebase) ===== */
 function merge(t,s){for(const k in s){const v=s[k];if(v&&typeof v==="object"&&"__inc" in v)t[k]=(+t[k]||0)+v.__inc;else if(v&&typeof v==="object"&&!Array.isArray(v))merge(t[k]&&typeof t[k]==="object"?t[k]:(t[k]={}),v);else if(v!==undefined)t[k]=v}return t}
 const demoBack={commit(ops){for(const o of JSON.parse(JSON.stringify(ops))){if(o.x)delete DB[o.c][o.id];else merge(DB[o.c][o.id]||(DB[o.c][o.id]={}),o.d)}dirty()},get:async(c,id)=>DB[c][id]||null,months:async()=>demoMonths(),team(a,id){const r=(ME.reqs||[]).find(x=>x.id===id);if(a==="ok"&&r)ME.members[id]={name:r.name,role:"emp"};if(a==="rm")delete ME.members[id];ME.reqs=(ME.reqs||[]).filter(x=>x.id!==id);toast(a==="ok"?r.name+" ya puede entrar":a==="rm"?"Listo, ya no tiene acceso":"Solicitud rechazada");dirty()}};
