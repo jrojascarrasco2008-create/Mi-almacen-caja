@@ -78,7 +78,7 @@ dialog{border:0;padding:0;background:var(--card);color:var(--tx);width:100%;max-
 dialog::backdrop{background:rgba(0,0,0,.55)}
 #shb{padding:18px 18px calc(18px + env(safe-area-inset-bottom,0px))}
 #shb h2{font-size:20px;margin-bottom:4px}
-.huge{font-size:44px;line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:6px 0}
+.huge{overflow-wrap:anywhere;font-size:min(44px,12.5vw);line-height:1.1;font-weight:800;letter-spacing:-.02em;margin:6px 0}
 .pays{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.pays button{min-height:74px;flex-direction:column;gap:0;font-size:17px}
 .pays span{font-size:22px}
 .bill{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:12px 0}.bill button{font-size:18px}
@@ -138,6 +138,7 @@ summary{cursor:pointer;padding:8px 0;color:var(--mut);font-size:15px}
  #vid{height:260px}
 }
 @media(prefers-reduced-motion:no-preference){dialog[open]{animation:up .16s ease-out}@keyframes up{from{transform:translateY(24px);opacity:.4}}}
+#lines .b button.p{min-height:44px}
 </style>
 </head>
 <body>
@@ -182,7 +183,7 @@ const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;"
 const dots=n=>String(Math.abs(Math.round(n))).replace(/\B(?=(\d{3})+(?!\d))/g,".");
 const clp=n=>(Math.round(n)<0?"−$":"$")+dots(n);
 const num=s=>parseInt(String(s||"").replace(/\D/g,""))||0;
-const qn=s=>Math.round((parseFloat(String(s||"").replace(",","."))||0)*1000)/1000;
+const qn=s=>{const n=Math.round((parseFloat(String(s||"").replace(",","."))||0)*1000)/1000;return n>99999?0:n}; /* más de 99.999 unidades es un código escrito en el lugar equivocado */
 const fq=n=>{const r=Math.round((+n||0)*1000)/1000;return (r<0?"−":"")+String(Math.abs(r)).replace(".",",")};
 const norm=s=>String(s||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
 const p2=n=>("0"+n).slice(-2);
@@ -307,7 +308,7 @@ sh.addEventListener("close",()=>{const f=shClose;shClose=null;pause=Date.now()+6
 sh.addEventListener("click",e=>{if(e.target===sh){lastC="";closeSh()}});
 const fine=matchMedia("(pointer:fine)").matches;
 function focusQ(){if(fine&&(view==="ven"||view==="rec")&&!sh.open)setTimeout(()=>{if(!sh.open)$("q").focus()},30)}
-document.addEventListener("input",e=>{const t=e.target;if(t.classList.contains("mon")){const n=num(t.value);t.value=n?dots(n):(t.value.trim()==="0"?"0":"")}if(t.dataset.in&&INP[t.dataset.in])INP[t.dataset.in](t)});
+document.addEventListener("input",e=>{const t=e.target;if(t.classList.contains("mon")){const n=num(t.value.replace(/\D/g,"").slice(0,8));t.value=n?dots(n):(t.value.trim()==="0"?"0":"")}if(t.dataset.in&&INP[t.dataset.in])INP[t.dataset.in](t)});
 document.addEventListener("click",e=>{const b=e.target.closest("[data-do]");if(!b||b.disabled)return;const f=ACT[b.dataset.do];if(f)f(b.dataset,b)});
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&sh.open&&e.target.tagName==="INPUT"){const b=sh.querySelector("[data-ok]");if(b){e.preventDefault();b.click()}}
   else if((view==="ven"||view==="rec")&&!sh.open&&/^[0-9]$/.test(e.key)&&!/^(INPUT|SELECT|TEXTAREA)$/.test(document.activeElement.tagName))$("q").focus()});
@@ -652,6 +653,13 @@ document.addEventListener("visibilitychange",()=>{if(document.hidden)camStop();e
 addEventListener("online",alerts);addEventListener("offline",alerts);
 let lastAct=Date.now();["pointerdown","keydown"].forEach(e=>document.addEventListener(e,()=>lastAct=Date.now(),{passive:true}));
 setInterval(()=>{if(ME.pin&&ME.owner&&Date.now()-lastAct>3e5){ME.owner=false;closeSh();draw()}},15000);
+/* La maquinita escribe como un teclado muy rápido. Si el cursor quedó en Precio o Cantidad, el código no debe quedar ahí. */
+let sB="",sT=0,sV="",sE=null;
+document.addEventListener("keydown",e=>{const t=e.target;if(!t||t.id==="q"||!/^(INPUT|TEXTAREA)$/.test(t.tagName)||e.ctrlKey||e.metaKey)return;const n=performance.now();
+  if(/^\d$/.test(e.key)){if(t!==sE||n-sT>70){sB="";sV=t.value;sE=t}sB+=e.key;sT=n;return}
+  if((e.key==="Enter"||e.key==="Tab")&&t===sE&&sB.length>=8&&n-sT<150){const c=sB;sB="";sE=null;e.preventDefault();e.stopImmediatePropagation();t.value=sV;t.dispatchEvent(new Event("input",{bubbles:true}));
+    if(!sh.open&&(view==="ven"||view==="rec"))hit(c);else{beep(0);toast(sh.open?"Termina con este producto y después escanea el otro.":"Para escanear, entra a Venta o Llegó stock.")}return}
+  if(e.key!=="Shift")sB=""},true);
 /* ===== Inicio, llegada de mercadería y vencimientos ===== */
 const VIEWS=["home","ven","rec","vto","stk","caj","pan","cfg","tem"],TIT={ven:"🛒 Venta",rec:"🚚 Llegó stock",vto:"📅 Vencimientos",stk:"📦 Stock",caj:"💰 Caja y fiados",pan:"📊 Mi panel",cfg:"⚙️ Ajustes",tem:"🍂 Temporadas"};
 let depth=0;try{depth=history.state&&history.state.n||0}catch(e){}
@@ -702,7 +710,7 @@ function fastRow(r){
    +`<div class="top"><span class="mut num" style="font-size:13px">${r.code?esc(r.code):"sin c\u00f3digo"}</span><button class="lnk red" data-do="fastRm" data-row="${r.i}">Quitar</button></div>`
    +`<label for="fn${r.i}">Nombre</label><input id="fn${r.i}" autocomplete="off" placeholder="Nombre del producto" data-in="fn" data-row="${r.i}" value="${esc(r.name)}">`
    +`<div class="row" style="margin-top:6px"><div style="flex:1"><label for="fq${r.i}">Cantidad</label><input id="fq${r.i}" class="bigi" inputmode="decimal" autocomplete="off" data-in="fq" data-row="${r.i}" value="${esc(r.q)}"></div>`
-   +`<div style="flex:1"><label for="fp${r.i}">Precio</label><input id="fp${r.i}" class="bigi num" inputmode="numeric" autocomplete="off" placeholder="$" data-in="fp" data-row="${r.i}" value="${r.price?esc(r.price):""}"></div></div>`
+   +`<div style="flex:1"><label for="fp${r.i}">Precio</label><input id="fp${r.i}" class="bigi num mon" inputmode="numeric" autocomplete="off" placeholder="$" data-in="fp" data-row="${r.i}" value="${num(r.price)?dots(num(r.price)):""}"></div></div>`
    +`<label for="fd${r.i}" style="margin-top:6px">\u00bfCu\u00e1ndo vence?</label><div class="row" style="align-items:center"><input id="fd${r.i}" class="bigi" inputmode="numeric" autocomplete="off" maxlength="10" placeholder="311226" data-in="fd" data-row="${r.i}" value="${esc(r.raw)}" ${r.nv?"disabled":""} style="flex:2"><button class="sec" data-do="fastNvRow" data-row="${r.i}" style="flex:none">${r.nv?"\u2714 No vence":"No vence"}</button></div><span class="mut" id="fm${r.i}" style="font-size:14px">${r.nv?"":expMsg(parseExp(r.raw),r.raw)}</span></div>`;
 }
 function fastFlash(i){const el=$("fr"+i);if(el){el.scrollIntoView({block:"center"});el.style.outline="2px solid var(--ac)";setTimeout(()=>{const e=$("fr"+i);if(e)e.style.outline=""},800)}}
